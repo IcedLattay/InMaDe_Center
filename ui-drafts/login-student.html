@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+        content="width=device-width, initial-scale=1.0">
+    <title>InMaDe Center Login</title>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+</head>
+
+<body class="bg-[#FFFCEB] min-h-screen flex flex-col">
+    <div class="w-full h-12 bg-[#89343B]"></div>
+
+    <div class="flex-grow flex items-center justify-center">
+        <div class="w-full max-w-5xl mx-auto bg-white flex flex-col md:flex-row overflow-hidden">
+
+            <div class="w-full md:w-1/2 flex flex-col items-center justify-center bg-[#FFFCEB] p-8">
+                <img src="logo.png"
+                    alt="InMaDe Center Logo"
+                    class="w-100 md:w-full mb-7">
+            </div>
+
+            <div class="w-full md:w-1/2 flex shadow-lg rounded-2xl border border-gray-200 items-center justify-center p-8">
+                <div class="w-full max-w-sm">
+                    <h1 class="text-xl md:text-2xl font-bold text-center mb-2">Welcome to InMaDe Center</h1>
+                    <p class="text-center text-gray-600 mb-8 font-bold">Please log in to continue.</p>
+
+                    <form id="login-form" class="space-y-4">
+                        <input type="text"
+                            id="student-id-email"
+                            required
+                            placeholder="Student ID/Email"
+                            class="w-full px-4 py-2 rounded-xl bg-gray-100 focus:outline-none focus:ring-2 focus:ring-[#7d1b1b] italic ">
+                        
+                        <input type="password"
+                            id="password"
+                            required
+                            placeholder="Password"
+                            class="w-full px-4 py-2 rounded-xl bg-gray-100 focus:outline-none focus:ring-2 focus:ring-[#7d1b1b] italic ">
+
+                        <button type="submit"
+                            class="w-full bg-[#89343B] text-white py-2 rounded-xl hover:bg-[#5e1414] transition font-bold">Log
+                            In</button>
+                    </form>
+
+                    <div class="text-center mt-4">
+                        <a href="/forget-password.html"
+                            class="text-sm text-gray-600 hover:underline font-bold">Forgot Password?</a>
+                    </div>
+                    <div class="text-center mt-2">
+                        <a href="/register-student.html"
+                            class="text-sm text-gray-600 hover:underline font-bold">Don’t have an account?</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</body>
+
+</html>
