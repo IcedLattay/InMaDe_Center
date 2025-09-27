@@ -10,14 +10,19 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 # Set work directory
 WORKDIR /app
 
-# Install dependencies
+# Install system dependencies
 RUN apt-get update \
     && apt-get install -y --no-install-recommends gcc libpq-dev \
     && rm -rf /var/lib/apt/lists/*
 
-# Install Python dependencies
-COPY requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt
+# Install pipenv
+RUN pip install --no-cache-dir pipenv
+
+# Copy Pipenv files
+COPY Pipfile Pipfile.lock ./
+
+# Install dependencies from Pipenv
+RUN pipenv install --system --deploy --ignore-pipfile
 
 # Copy project files
 COPY . .
@@ -25,7 +30,6 @@ COPY . .
 # =========================
 # Development (Django runserver)
 # =========================
-# Uncomment this if you want dev
 # CMD ["python", "manage.py", "runserver", "0.0.0.0:8000"]
 
 # =========================
