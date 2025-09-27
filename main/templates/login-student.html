@@ -1,3 +1,5 @@
+{% load static %}
+
 <!DOCTYPE html>
 <html lang="en">
 
@@ -16,7 +18,7 @@
         <div class="w-full max-w-5xl mx-auto bg-white flex flex-col md:flex-row overflow-hidden">
 
             <div class="w-full md:w-1/2 flex flex-col items-center justify-center bg-[#FFFCEB] p-8">
-                <img src="logo.png"
+                <img src="{% static 'images/logo.png' %}"
                     alt="InMaDe Center Logo"
                     class="w-100 md:w-full mb-7">
             </div>
@@ -45,11 +47,11 @@
                     </form>
 
                     <div class="text-center mt-4">
-                        <a href="/forget-password.html"
+                        <a href="{% url 'forgot_password' %}"
                             class="text-sm text-gray-600 hover:underline font-bold">Forgot Password?</a>
                     </div>
                     <div class="text-center mt-2">
-                        <a href="/register-student.html"
+                        <a href="{% url 'register' %}"
                             class="text-sm text-gray-600 hover:underline font-bold">Don’t have an account?</a>
                     </div>
                 </div>
