@@ -125,7 +125,7 @@ venv\Scripts\activate.bat
 
 #### ✅ If using **Linux**:
 
-``bash
+```bash
 . venv/bin/activate
 ```
 
