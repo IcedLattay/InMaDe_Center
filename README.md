@@ -123,6 +123,12 @@ venv\Scripts\activate.bat
 .\venv\Scripts\Activate.ps1
 ```
 
+#### ✅ If using **Linux**:
+
+``bash
+. venv/bin/activate
+```
+
 > ⚠️ If you see an error about script execution policy, use **Command Prompt** instead of PowerShell — it works without changing security settings.
 
 ---
