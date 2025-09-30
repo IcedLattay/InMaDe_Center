@@ -80,8 +80,12 @@ WSGI_APPLICATION = 'IMDC.wsgi.application'
 
 DATABASES = {
     'default': {
-        'ENGINE': 'django.db.backends.sqlite3',
-        'NAME': BASE_DIR / 'db.sqlite3',
+        'ENGINE': 'django.db.backends.postgresql',
+        'NAME': 'supabase_db',
+        'USER': 'supabase_user',
+        'PASSWORD': 'supabase_password',
+        'HOST': 'supabase_host',
+        'PORT': '5432',
     }
 }
 
