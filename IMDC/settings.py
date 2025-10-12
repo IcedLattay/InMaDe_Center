@@ -82,14 +82,10 @@ WSGI_APPLICATION = 'IMDC.wsgi.application'
 # https://docs.djangoproject.com/en/5.2/ref/settings/#databases
 
 DATABASES = {
-    'default': {
-        'ENGINE': 'django.db.backends.postgresql',
-        'NAME': 'supabase_db',
-        'USER': 'supabase_user',
-        'PASSWORD': 'supabase_password',
-        'HOST': 'supabase_host',
-        'PORT': '5432',
-    }
+    "default": dj_database_url.config(
+        default="sqlite:///db.sqlite3",
+        conn_max_age=600
+    )
 }
 
 
