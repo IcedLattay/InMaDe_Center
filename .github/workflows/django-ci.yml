@@ -1,4 +1,4 @@
-name: Django CI (No DB)
+name: Django CI (SQLite)
 
 on:
   push:
@@ -24,10 +24,18 @@ jobs:
       - name: Install dependencies
         run: pipenv install --dev
 
-      # Skip migrations since Supabase is not used in CI
-      - name: Run tests (no DB)
+      - name: Configure Django to use SQLite (for CI)
+        run: |
+          echo "DEBUG=True" > .env
+          echo "SECRET_KEY=testkey" >> .env
+          echo "DATABASE_URL=sqlite:///db.sqlite3" >> .env
+
+      - name: Run migrations
+        run: pipenv run python manage.py migrate --noinput
+
+      - name: Run tests (SQLite)
         id: tests
-        run: pipenv run python manage.py test --keepdb | tee result.log
+        run: pipenv run python manage.py test | tee result.log
 
       - name: Upload test results
         uses: actions/upload-artifact@v4
@@ -38,8 +46,8 @@ jobs:
       - name: Post test summary
         if: github.event_name == 'pull_request'
         run: |
-          echo "### ✅ Django CI Results" >> $GITHUB_STEP_SUMMARY
+          echo "### ✅ Django CI Results (SQLite)" >> $GITHUB_STEP_SUMMARY
           echo "" >> $GITHUB_STEP_SUMMARY
           echo "- Python version: 3.13" >> $GITHUB_STEP_SUMMARY
-          echo "- Database: Skipped (Supabase not used in CI)" >> $GITHUB_STEP_SUMMARY
-          echo "- Migration & Tests: Completed" >> $GITHUB_STEP_SUMMARY
+          echo "- Database: SQLite (used for testing)" >> $GITHUB_STEP_SUMMARY
+          echo "- Migrations & Tests: Completed successfully" >> $GITHUB_STEP_SUMMARY
