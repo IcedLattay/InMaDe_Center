@@ -52,6 +52,7 @@ DEBUG=True
 SECRET_KEY=your-secret-key
 ```
 
+---
 
 #### Run initial setup
 
@@ -59,6 +60,8 @@ SECRET_KEY=your-secret-key
 python manage.py makemigrations main
 python manage.py migrate main
 ```
+
+> ⚠️ **Tip:** If you get errors like `relation "auth_user" does not exist` or `django_content_type already exists`, see **Section 7: Troubleshooting** below.
 
 ---
 
@@ -103,6 +106,14 @@ Check current migration state:
 ```bash
 python manage.py showmigrations
 ```
+
+> ⚡ **Important:** Use `--fake-initial` if Django complains about existing tables:
+
+```bash
+python manage.py migrate --fake-initial
+```
+
+This tells Django to mark initial migrations as applied if the tables already exist.
 
 ---
 
@@ -154,6 +165,7 @@ class Migration(migrations.Migration):
 * Commit both `.py` migration files and database changes.
 * Keep migration filenames in numeric order (`0001`, `0002`, etc.).
 * Run `python manage.py showmigrations` to confirm the migration plan.
+* Use `--fake-initial` when reusing an existing database to avoid `DuplicateTable` errors.
 
 #### 🚫 DON’T:
 
@@ -171,31 +183,52 @@ class Migration(migrations.Migration):
 
 ### ⚡ 6. Quick Commands Reference
 
-| Command                                 | Description                          |
-| --------------------------------------- | ------------------------------------ |
-| `python manage.py runserver`            | Start the dev server                 |
-| `python manage.py makemigrations main`  | Detect model changes                 |
-| `python manage.py migrate main`         | Apply migrations                     |
-| `python manage.py showmigrations`       | View applied migrations              |
-| `python manage.py sqlmigrate main 0004` | Preview SQL before running migration |
-| `python manage.py createsuperuser`      | Create an admin user                 |
-| `python manage.py dbshell`              | Open DB shell (if supported)         |
+| Command                                   | Description                                         |
+| ----------------------------------------- | --------------------------------------------------- |
+| `python manage.py runserver`              | Start the dev server                                |
+| `python manage.py makemigrations main`    | Detect model changes                                |
+| `python manage.py migrate main`           | Apply migrations                                    |
+| `python manage.py showmigrations`         | View applied migrations                             |
+| `python manage.py sqlmigrate main 0004`   | Preview SQL before running migration                |
+| `python manage.py createsuperuser`        | Create an admin user                                |
+| `python manage.py dbshell`                | Open DB shell (if supported)                        |
+| `python manage.py migrate --fake-initial` | Mark initial migrations applied without running SQL |
 
 ---
 
 ### 🧩 7. Troubleshooting
 
-**Error: `NodeNotFoundError`**
+**Error: `relation "auth_user" does not exist`**
 
-* Check if `dependencies` in your migration points to the correct app (`'main'`, not `'IMDC'`).
+* Run all Django auth migrations:
 
-**Error: `LookupError: No installed app with label ...`**
+```bash
+python manage.py migrate auth --fake-initial
+python manage.py migrate contenttypes --fake-initial
+python manage.py migrate
+```
 
-* Ensure your app is registered in `INSTALLED_APPS` inside `settings.py`.
+* If using a custom user model, make sure `AUTH_USER_MODEL = 'main.User'` is in `settings.py`.
 
-**Error: Duplicate key on insert**
+**Error: `DuplicateTable / django_content_type already exists`**
 
-* Use `update_or_create()` in `RunPython` to avoid duplication when re-running migrations.
+* Use the `--fake-initial` flag when migrating:
+
+```bash
+python manage.py migrate --fake-initial
+```
+
+* Or, in development, reset your DB:
+
+```bash
+dropdb imdc_db
+createdb imdc_db
+python manage.py migrate
+```
+
+**Error: `NodeNotFoundError` or `LookupError`**
+
+* Check if migration dependencies reference the correct app label (`'main'`) and that the app is in `INSTALLED_APPS`.
 
 ---
 
@@ -205,20 +238,22 @@ class Migration(migrations.Migration):
 * Use consistent timestamps or naming for easier tracking.
 * For testing migrations:
 
-  ```bash
-  python manage.py migrate main zero
-  python manage.py migrate main
-  ```
+```bash
+python manage.py migrate main zero
+python manage.py migrate main
+```
+
 * For database resets (dev only):
 
-  ```bash
-  python manage.py flush
-  ```
+```bash
+python manage.py flush
+```
 
 ---
 
 ### 🧾 Summary
 
-✅ **Clone → Install → Migrate → Run**
-You now have a structured way to maintain your Django database — consistent, reversible, and clean.
+✅ **Clone → Install → Configure → Migrate → Run**
+This ensures a clean, reversible, and maintainable database setup for your Django project.
 
+htt
