@@ -19,10 +19,13 @@ jobs:
           python-version: "3.13"
 
       - name: Install Pipenv
-        run: pip install pipenv
+        run: pip install --upgrade pip pipenv
 
-      - name: Install dependencies
-        run: pipenv install --dev
+      - name: Install dependencies with Pipenv
+        run: pipenv install --deploy --ignore-pipfile
+
+      - name: List installed packages
+        run: pipenv run pip list
 
       - name: Configure Django to use SQLite (for CI)
         run: |
