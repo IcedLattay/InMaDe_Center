@@ -21,8 +21,11 @@ jobs:
       - name: Install Pipenv
         run: pip install --upgrade pip pipenv
 
-      - name: Install dependencies with Pipenv
-        run: pipenv install --deploy --ignore-pipfile
+      - name: Install dependencies
+        run: |
+          pip install pipenv
+          pipenv lock
+          pipenv install --deploy
 
       - name: List installed packages
         run: pipenv run pip list
