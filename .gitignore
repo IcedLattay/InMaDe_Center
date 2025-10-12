@@ -40,7 +40,7 @@ env.bak/
 venv.bak/
 
 # Pipenv
-Pipfile.lock
+#Pipfile.lock
 
 # Poetry
 poetry.lock
