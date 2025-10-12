@@ -4,13 +4,14 @@ verify_ssl = true
 name = "pypi"
 
 [packages]
+django = "==5.2.6"
+dj-database-url = "==3.0.1"
+python-dotenv = "==1.1.1"
 gunicorn = "*"
 whitenoise = "*"
-django = "*"
-dj-database-url = "*"
+psycopg2 = "==2.9.10"
 
 [dev-packages]
-gunicorn = "*"
 
 [requires]
 python_version = "3.13"
