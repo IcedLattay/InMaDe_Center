@@ -37,7 +37,11 @@ jobs:
           echo "DATABASE_URL=sqlite:///db.sqlite3" >> .env
 
       - name: Run migrations
-        run: pipenv run python manage.py migrate --noinput
+        run: |
+          # Remove existing database to start fresh
+          find . -name "*.sqlite3" -delete
+          find . -name "*.db" -delete
+          pipenv run python manage.py migrate --noinput
 
       - name: Run tests (SQLite)
         id: tests
