@@ -19,17 +19,12 @@ def validate_username_or_email(value):
     if not value:
         raise ValidationError("Username/email is required")
     
-    if len(value) < 3:
-        raise ValidationError("Username/email must be at least 3 characters long")
-    
-    if len(value) > 150:
-        raise ValidationError("Username/email is too long")
+    username_pattern = r'^\d{2}-\d{4}-\d{3}$'
     
     email_pattern = r'^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$'
     
-    if not re.match(email_pattern, value):
-        if re.search(r'[<>"\'\\]', value):
-            raise ValidationError("Username contains invalid characters")
+    if not re.match(username_pattern, value) and not re.match(email_pattern, value):
+        raise ValidationError("Invalid username/email format. Username must be XX-XXXX-XXX or a valid email")
     
     return value
 
