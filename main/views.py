@@ -87,35 +87,140 @@ def home_page(request):
         return redirect("login")
     return render(request, "home.html")
 
+
+def validate_email(email):
+    if not email:
+        raise ValidationError("Email is required")
+    
+    email_pattern = r'^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$'
+    if not re.match(email_pattern, email):
+        raise ValidationError("Please enter a valid email address")
+    
+    return email
+
+def validate_username(username):
+    if not username:
+        raise ValidationError("Username is required")
+    
+    username_pattern = r'^\d{2}-\d{4}-\d{3}$'
+    
+    if not re.match(username_pattern, username):
+        raise ValidationError("Username must be in the format: XX-XXXX-XXX (numbers only)")
+    
+    return username
+
+def validate_name(name, field_name):
+    if not name:
+        raise ValidationError(f"{field_name} is required")
+    
+    if len(name) < 2:
+        raise ValidationError(f"{field_name} must be at least 2 characters long")
+    
+    if len(name) > 30:
+        raise ValidationError(f"{field_name} is too long (max 30 characters)")
+    
+    name_pattern = r'^[a-zA-Z\s\-\']+$'
+    if not re.match(name_pattern, name):
+        raise ValidationError(f"{field_name} can only contain letters, spaces, hyphens, and apostrophes")
+    
+    return name
+
+def validate_password(password):
+    if not password:
+        raise ValidationError("Password is required")
+    
+    if len(password) < 8:
+        raise ValidationError("Password must be at least 8 characters long")
+    
+    if len(password) > 128:
+        raise ValidationError("Password is too long")
+    
+    if not re.search(r'[A-Z]', password):
+        raise ValidationError("Password must contain at least one uppercase letter")
+    
+    if not re.search(r'[a-z]', password):
+        raise ValidationError("Password must contain at least one lowercase letter")
+    
+    if not re.search(r'\d', password):
+        raise ValidationError("Password must contain at least one number")
+    
+    return password
+
 def register_page(request):
     if request.method == "POST":
-        first_name = request.POST.get("first_name")
-        last_name = request.POST.get("last_name")
-        username = request.POST.get("username")
-        email = request.POST.get("email")
-        password = request.POST.get("password")
-        confirm_password = request.POST.get("confirm_password")
-
+        first_name = request.POST.get("first_name", "").strip()
+        last_name = request.POST.get("last_name", "").strip()
+        username = request.POST.get("username", "").strip()
+        email = request.POST.get("email", "").strip()
+        password = request.POST.get("password", "")
+        confirm_password = request.POST.get("confirm_password", "")
+        
+        first_name = sanitize_input(first_name)
+        last_name = sanitize_input(last_name)
+        username = sanitize_input(username)
+        email = sanitize_input(email)
+        
+        try:
+            validate_name(first_name, "First name")
+            validate_name(last_name, "Last name")
+            validate_username(username)
+            validate_email(email)
+            validate_password(password)
+        except ValidationError as e:
+            messages.error(request, str(e))
+            return render(request, "register-student.html", {
+                'first_name': first_name,
+                'last_name': last_name,
+                'username': username,
+                'email': email,
+            })
+        
         if password != confirm_password:
             messages.error(request, "Passwords do not match")
-            return redirect("register")
-
+            return render(request, "register-student.html", {
+                'first_name': first_name,
+                'last_name': last_name,
+                'username': username,
+                'email': email,
+            })
+        
         if User.objects.filter(username=username).exists():
             messages.error(request, "Username already exists")
-            return redirect("register")
-
-        user = User.objects.create_user(
-            username=username,
-            email=email,
-            password=password,
-            first_name=first_name,
-            last_name=last_name
-        )
-        user.save()
-
-        messages.success(request, "Account created successfully! Please log in.")
-        return redirect("login")
-
+            return render(request, "register-student.html", {
+                'first_name': first_name,
+                'last_name': last_name,
+                'email': email,
+            })
+        
+        if User.objects.filter(email=email).exists():
+            messages.error(request, "Email address is already registered")
+            return render(request, "register-student.html", {
+                'first_name': first_name,
+                'last_name': last_name,
+                'username': username,
+            })
+        
+        try:
+            user = User.objects.create_user(
+                username=username,
+                email=email,
+                password=password,
+                first_name=first_name,
+                last_name=last_name
+            )
+            
+            messages.success(request, "Account created successfully! Please log in.")
+            return redirect("login")
+            
+        except Exception as e:
+            messages.error(request, "An error occurred during registration. Please try again.")
+            return render(request, "register-student.html", {
+                'first_name': first_name,
+                'last_name': last_name,
+                'username': username,
+                'email': email,
+            })
+    
     return render(request, "register-student.html")
 
 def forgot_password_page(request):
