@@ -3,10 +3,44 @@
 
 <head>
     <title>Home</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            text-align: center;
+        }
+
+        .logout-btn {
+            background-color: #89343B;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+            margin-top: 20px;
+            text-decoration: none;
+            display: inline-block;
+        }
+
+        .logout-btn:hover {
+            background-color: #5e1414;
+        }
+    </style>
 </head>
 
 <body>
-    <h1>Welcome to Django 🚀</h1>
+    <h1>Welcome to IMDC 🚀</h1>
+    <p>You are successfully logged in!</p>
+
+    <form method="post"
+        action="{% url 'logout' %}">
+        {% csrf_token %}
+        <button type="submit"
+            class="logout-btn">Logout</button>
+    </form>
 </body>
 
 </html>

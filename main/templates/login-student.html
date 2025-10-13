@@ -28,21 +28,40 @@
                     <h1 class="text-xl md:text-2xl font-bold text-center mb-2">Welcome to InMaDe Center</h1>
                     <p class="text-center text-gray-600 mb-8 font-bold">Please log in to continue.</p>
 
+                    {% if messages %}
+                    <div class="mb-4">
+                        {% for message in messages %}
+                        <div class="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded relative" role="alert">
+                            <span class="block sm:inline">{{ message }}</span>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% endif %}
+
                     <form id="login-form" method="post" action="{% url 'login' %}" class="space-y-4">
                         {% csrf_token %}
-                        <input type="text"
-                            name="username"
-                            id="student-id-email"
-                            required
-                            placeholder="Student ID/Email"
-                            class="w-full px-4 py-2 rounded-xl bg-gray-100 focus:outline-none focus:ring-2 focus:ring-[#7d1b1b] italic ">
+                        <div>
+                            <input type="text"
+                                name="username"
+                                id="student-id-email"
+                                required
+                                placeholder="Student ID/Email"
+                                value="{{ username_value|default:'' }}"
+                                class="w-full px-4 py-2 rounded-xl bg-gray-100 focus:outline-none focus:ring-2 focus:ring-[#7d1b1b] italic"
+                                autocomplete="username">
+                            <div id="username-error" class="text-red-500 text-sm mt-1 hidden"></div>
+                        </div>
                         
-                        <input type="password"
-                            name="password"
-                            id="password"
-                            required
-                            placeholder="Password"
-                            class="w-full px-4 py-2 rounded-xl bg-gray-100 focus:outline-none focus:ring-2 focus:ring-[#7d1b1b] italic ">
+                        <div>
+                            <input type="password"
+                                name="password"
+                                id="password"
+                                required
+                                placeholder="Password"
+                                class="w-full px-4 py-2 rounded-xl bg-gray-100 focus:outline-none focus:ring-2 focus:ring-[#7d1b1b] italic"
+                                autocomplete="current-password">
+                            <div id="password-error" class="text-red-500 text-sm mt-1 hidden"></div>
+                        </div>
 
                         <button type="submit"
                             class="w-full bg-[#89343B] text-white py-2 rounded-xl hover:bg-[#5e1414] transition font-bold">Log
@@ -55,12 +74,47 @@
                     </div>
                     <div class="text-center mt-2">
                         <a href="{% url 'register' %}"
-                            class="text-sm text-gray-600 hover:underline font-bold">Don’t have an account?</a>
+                            class="text-sm text-gray-600 hover:underline font-bold">Don't have an account?</a>
                     </div>
                 </div>
             </div>
         </div>
     </div>
+
+    <script>
+        document.getElementById('login-form').addEventListener('submit', function(e) {
+            let isValid = true;
+            
+            document.getElementById('username-error').classList.add('hidden');
+            document.getElementById('password-error').classList.add('hidden');
+            
+            const username = document.getElementById('student-id-email').value.trim();
+            if (!username) {
+                document.getElementById('username-error').textContent = 'Username/email is required';
+                document.getElementById('username-error').classList.remove('hidden');
+                isValid = false;
+            } else if (username.length < 3) {
+                document.getElementById('username-error').textContent = 'Username/email must be at least 3 characters';
+                document.getElementById('username-error').classList.remove('hidden');
+                isValid = false;
+            }
+            
+            const password = document.getElementById('password').value;
+            if (!password) {
+                document.getElementById('password-error').textContent = 'Password is required';
+                document.getElementById('password-error').classList.remove('hidden');
+                isValid = false;
+            } else if (password.length < 8) {
+                document.getElementById('password-error').textContent = 'Password must be at least 8 characters';
+                document.getElementById('password-error').classList.remove('hidden');
+                isValid = false;
+            }
+            
+            if (!isValid) {
+                e.preventDefault();
+            }
+        });
+    </script>
 </body>
 
 </html>
