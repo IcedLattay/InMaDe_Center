@@ -80,7 +80,10 @@ def logout_user(request):
 def home_page(request):
     if not request.user.is_authenticated:
         return redirect("login")
-    return render(request, "home.html")
+    context = {
+        'user': request.user,
+    }
+    return render(request, "home.html", context)
 
 
 def validate_email(email):

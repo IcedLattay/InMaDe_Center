@@ -28,6 +28,38 @@
         .logout-btn:hover {
             background-color: #5e1414;
         }
+
+        .user-info {
+            background-color: #f8f9fa;
+            border: 1px solid #dee2e6;
+            border-radius: 8px;
+            padding: 20px;
+            margin: 20px 0;
+            text-align: left;
+            font-family: monospace;
+            font-size: 14px;
+        }
+
+        .user-info h2 {
+            color: #89343B;
+            margin-top: 0;
+            text-align: center;
+        }
+
+        .info-row {
+            margin: 8px 0;
+            padding: 4px 0;
+            border-bottom: 1px solid #e9ecef;
+        }
+
+        .info-label {
+            font-weight: bold;
+            color: #495057;
+        }
+
+        .info-value {
+            color: #212529;
+        }
     </style>
 </head>
 
@@ -35,12 +67,97 @@
     <h1>Welcome to IMDC 🚀</h1>
     <p>You are successfully logged in!</p>
 
+    <div class="user-info">
+        <h2>User Information (Debug)</h2>
+
+        <div class="info-row">
+            <span class="info-label">User ID:</span>
+            <span class="info-value">{{ user.id }}</span>
+        </div>
+
+        <div class="info-row">
+            <span class="info-label">Username:</span>
+            <span class="info-value">{{ user.username }}</span>
+        </div>
+
+        <div class="info-row">
+            <span class="info-label">Email:</span>
+            <span class="info-value">{{ user.email|default:"Not provided" }}</span>
+        </div>
+
+        <div class="info-row">
+            <span class="info-label">First Name:</span>
+            <span class="info-value">{{ user.first_name|default:"Not provided" }}</span>
+        </div>
+
+        <div class="info-row">
+            <span class="info-label">Last Name:</span>
+            <span class="info-value">{{ user.last_name|default:"Not provided" }}</span>
+        </div>
+
+        <div class="info-row">
+            <span class="info-label">Full Name:</span>
+            <span class="info-value">{{ user.get_full_name|default:"Not provided" }}</span>
+        </div>
+
+        <div class="info-row">
+            <span class="info-label">Last Login:</span>
+            <span class="info-value">{{ user.last_login|default:"Never" }}</span>
+        </div>
+
+        <div class="info-row">
+            <span class="info-label">Date Joined:</span>
+            <span class="info-value">{{ user.date_joined }}</span>
+        </div>
+
+        <div class="info-row">
+            <span class="info-label">Is Superuser:</span>
+            <span class="info-value">{{ user.is_superuser }}</span>
+        </div>
+
+        <div class="info-row">
+            <span class="info-label">Is Staff:</span>
+            <span class="info-value">{{ user.is_staff }}</span>
+        </div>
+
+        <div class="info-row">
+            <span class="info-label">Is Active:</span>
+            <span class="info-value">{{ user.is_active }}</span>
+        </div>
+
+        <div class="info-row">
+            <span class="info-label">Groups:</span>
+            <span class="info-value">
+                {% if user.groups.all %}
+                {{ user.groups.all|join:", " }}
+                {% else %}
+                No groups
+                {% endif %}
+            </span>
+        </div>
+
+        <div class="info-row">
+            <span class="info-label">Permissions:</span>
+            <span class="info-value">
+                {% if user.user_permissions.all %}
+                {{ user.user_permissions.all|join:", " }}
+                {% else %}
+                No specific permissions
+                {% endif %}
+            </span>
+        </div>
+    </div>
+
     <form method="post"
         action="{% url 'logout' %}">
         {% csrf_token %}
         <button type="submit"
             class="logout-btn">Logout</button>
     </form>
+
+    <div style="margin-top: 30px; font-size: 12px; color: #6c757d;">
+        <p><strong>Session Info:</strong> Logged in as {{ user.username }} (ID: {{ user.id }})</p>
+    </div>
 </body>
 
 </html>
