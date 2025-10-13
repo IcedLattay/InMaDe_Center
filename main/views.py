@@ -3,10 +3,12 @@ from django.contrib.auth import authenticate, login, logout
 from django.contrib.auth.models import User
 from django.contrib import messages
 from django.http import HttpResponse
-
 import re
 from django.utils.html import escape
 from django.core.exceptions import ValidationError
+import secrets
+import string
+
 
 def sanitize_input(value):
     if value is None:
@@ -221,8 +223,172 @@ def register_page(request):
     
     return render(request, "register-student.html")
 
-def forgot_password_page(request):
-    return render(request, "forgot-password.html")
-
 def hello_page(request):
     return HttpResponse("Hello, this is a test page!")
+
+import re
+from django.contrib.auth.models import User
+from django.contrib import messages
+from django.shortcuts import render, redirect
+from django.utils.html import escape
+from django.core.exceptions import ValidationError
+from django.core.mail import send_mail
+from django.conf import settings
+import secrets
+import string
+
+def sanitize_input(value):
+    """
+    Basic input sanitization to prevent XSS attacks
+    """
+    if value is None:
+        return ""
+    value = str(value).strip()
+    value = escape(value)
+    return value
+
+def validate_username_or_email(value):
+    """
+    Validate username/email format for password recovery
+    """
+    if not value:
+        raise ValidationError("Username/email is required")
+    
+    username_pattern = r'^\d{2}-\d{4}-\d{3}$'
+    
+    # Basic email validation pattern
+    email_pattern = r'^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$'
+    
+    # Check if it matches either username format or email format
+    if not re.match(username_pattern, value) and not re.match(email_pattern, value):
+        raise ValidationError("Invalid username/email format. Username must be XX-XXXX-XXX or a valid email")
+    
+    return value
+
+def generate_reset_token(length=32):
+    """Generate a secure random token for password reset"""
+    alphabet = string.ascii_letters + string.digits
+    return ''.join(secrets.choice(alphabet) for _ in range(length))
+
+def forgot_password_page(request):
+    if request.method == "POST":
+        username_or_email = request.POST.get("username", "").strip()
+        
+        # Sanitize input
+        username_or_email = sanitize_input(username_or_email)
+        
+        # Validate input
+        try:
+            validate_username_or_email(username_or_email)
+        except ValidationError as e:
+            messages.error(request, str(e))
+            return render(request, "forgot-password.html", {
+                'username_value': username_or_email
+            })
+        
+        try:
+            if re.match(r'^\d{2}-\d{4}-\d{3}$', username_or_email):
+                user = User.objects.filter(username=username_or_email).first()
+            else:
+                user = User.objects.filter(email=username_or_email).first()
+            
+            if user:
+                reset_token = generate_reset_token()
+                
+                # In a real implementation, you would:
+                # 1. Create a PasswordResetToken model or use Django's built-in
+                # 2. Store the token with expiration time
+                # 3. Send email with reset link
+                
+                messages.success(
+                    request, 
+                    f"If an account with {username_or_email} exists, a password reset email has been sent."
+                )
+                
+                print(f"Password reset requested for: {username_or_email}, User found: {user is not None}")
+                
+            else:
+                messages.success(
+                    request, 
+                    f"If an account with {username_or_email} exists, a password reset email has been sent."
+                )
+            
+            return render(request, "forgot-password.html")
+            
+        except Exception as e:
+            print(f"Error in password reset for {username_or_email}: {str(e)}")
+            messages.error(
+                request, 
+                "An error occurred while processing your request. Please try again."
+            )
+            return render(request, "forgot-password.html", {
+                'username_value': username_or_email
+            })
+    
+    return render(request, "forgot-password.html")
+
+
+
+def validate_username_or_email(value):
+    if not value:
+        raise ValidationError("Username/email is required")
+    
+    username_pattern = r'^\d{2}-\d{4}-\d{3}$'
+    
+    email_pattern = r'^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$'
+    
+    if not re.match(username_pattern, value) and not re.match(email_pattern, value):
+        raise ValidationError("Invalid username/email format. Username must be XX-XXXX-XXX or a valid email")
+    
+    return value
+
+def generate_reset_token(length=32):
+    alphabet = string.ascii_letters + string.digits
+    return ''.join(secrets.choice(alphabet) for _ in range(length))
+
+def forgot_password_page(request):
+    if request.method == "POST":
+        username_or_email = request.POST.get("username", "").strip()
+        
+        username_or_email = sanitize_input(username_or_email)
+        
+        try:
+            validate_username_or_email(username_or_email)
+        except ValidationError as e:
+            messages.error(request, str(e))
+            return render(request, "forgot-password.html", {
+                'username_value': username_or_email
+            })
+        
+        try:
+            if re.match(r'^\d{2}-\d{4}-\d{3}$', username_or_email):
+                user = User.objects.filter(username=username_or_email).first()
+            else:
+                user = User.objects.filter(email=username_or_email).first()
+            
+            if user:
+                reset_token = generate_reset_token()
+                
+                debug_message = f"Password reset token for {user.username}: {reset_token}"
+                messages.success(request, debug_message)
+                print(f"DEBUG - {debug_message}")
+                
+            else:
+                messages.success(
+                    request, 
+                    f"If an account with {username_or_email} exists, a password reset email has been sent."
+                )
+            
+            return render(request, "forgot-password.html")
+            
+        except Exception as e:
+            print(f"Error in password reset for {username_or_email}: {str(e)}")
+            messages.error(
+                request, 
+                "An error occurred while processing your request. Please try again."
+            )
+            return render(request, "forgot-password.html", {
+                'username_value': username_or_email
+            })
+    
+    return render(request, "forgot-password.html")
