@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport"
+        content="width=device-width, initial-scale=1.0" />
+    <title>Staff Dashboard | InMaDe Center</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet"
+        href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" />
+</head>
+
+<body class="bg-gray-100 font-sans">
+
+    <!-- Topbar -->
+    <header class="bg-[#7b3b3a] text-white flex justify-between items-center px-6 py-3 shadow-md">
+        <div class="flex items-center space-x-2">
+            <span class="font-bold text-lg">IMD</span>
+            <span class="text-sm opacity-90">InMaDe Center - Staff Panel</span>
+        </div>
+        <div class="flex items-center space-x-4">
+            <button class="relative">
+                <i class="bi bi-bell text-xl"></i>
+            </button>
+            <button
+                class="flex items-center space-x-2 px-3 py-1 rounded-md transition duration-200 hover:bg-[#69302f] hover:text-white focus:outline-none">
+                <i class="bi bi-box-arrow-right text-lg"></i>
+                <span>Logout</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- Layout -->
+    <div class="flex h-screen overflow-hidden">
+
+        <!-- Sidebar -->
+        <aside class="w-64 bg-white shadow-md flex flex-col">
+            <nav class="flex-1 p-4 space-y-2 text-gray-700">
+                <a href="#"
+                    class="flex items-center px-4 py-2 bg-[#7b3b3a] text-white rounded-md">
+                    <i class="bi bi-speedometer2 mr-3"></i> Dashboard
+                </a>
+
+                <a href="#"
+                    class="flex items-center px-4 py-2 rounded-md hover:bg-gray-100">
+                    <i class="bi bi-card-checklist mr-3"></i> Order Management
+                </a>
+
+                <a href="#"
+                    class="flex items-center px-4 py-2 rounded-md hover:bg-gray-100">
+                    <i class="bi bi-qr-code-scan mr-3"></i> Claim Verification
+                </a>
+            </nav>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="flex-1 p-6 overflow-y-auto">
+            <h1 class="text-xl font-semibold mb-4">Dashboard Overview</h1>
+
+            <!-- Stats Cards -->
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
+                <!-- Pending Orders -->
+                <div class="bg-white rounded-lg shadow-sm p-4 text-center">
+                    <p class="text-sm text-gray-600 mb-1">Pending Orders</p>
+                    <p class="text-2xl font-semibold text-yellow-500">1</p>
+                </div>
+
+                <!-- Processed Orders -->
+                <div class="bg-white rounded-lg shadow-sm p-4 text-center">
+                    <p class="text-sm text-gray-600 mb-1">Processed Orders</p>
+                    <p class="text-2xl font-semibold text-blue-600">1</p>
+                </div>
+
+                <!-- Claimed Orders -->
+                <div class="bg-white rounded-lg shadow-sm p-4 text-center">
+                    <p class="text-sm text-gray-600 mb-1">Claimed Orders</p>
+                    <p class="text-2xl font-semibold text-green-600">0</p>
+                </div>
+
+                <!-- Total Revenue -->
+                <div class="bg-white rounded-lg shadow-sm p-4 text-center">
+                    <p class="text-sm text-gray-600 mb-1">Total Revenue</p>
+                    <p class="text-2xl font-semibold text-[#7b3b3a]">₱655.00</p>
+                </div>
+            </div>
+
+            <!-- Recent Orders -->
+            <div class="bg-white rounded-lg shadow-sm p-4">
+                <h2 class="font-semibold text-gray-800 mb-3">Recent Orders</h2>
+
+                <!-- Order Item -->
+                <div
+                    class="flex items-center justify-between border-b border-gray-200 py-3 text-sm text-gray-700 hover:bg-gray-50 transition">
+                    <div>
+                        <p class="font-semibold text-[#7b3b3a]">IMDC-2025-00001</p>
+                        <p class="text-gray-500 text-xs">October 15, 2025, 10:30 AM</p>
+                    </div>
+                    <div class="text-right">
+                        <p class="font-semibold text-gray-800">₱205.00</p>
+                        <p class="text-blue-600 text-xs font-medium">Processed</p>
+                    </div>
+                </div>
+
+                <!-- Order Item -->
+                <div
+                    class="flex items-center justify-between border-b border-gray-200 py-3 text-sm text-gray-700 hover:bg-gray-50 transition">
+                    <div>
+                        <p class="font-semibold text-[#7b3b3a]">IMDC-2025-00002</p>
+                        <p class="text-gray-500 text-xs">October 16, 2025, 2:15 PM</p>
+                    </div>
+                    <div class="text-right">
+                        <p class="font-semibold text-gray-800">₱450.00</p>
+                        <p class="text-yellow-600 text-xs font-medium">Pending</p>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+</body>
+
+</html>

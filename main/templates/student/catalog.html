@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport"
+        content="width=device-width, initial-scale=1.0" />
+    <title>Materials Catalog | InMaDe Center</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet"
+        href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" />
+</head>
+
+<body class="bg-gray-100 font-sans">
+
+    <!-- Topbar -->
+    <header class="bg-[#7b3b3a] text-white flex justify-between items-center px-6 py-3 shadow-md">
+        <div class="flex items-center space-x-2">
+            <span class="font-bold text-lg">IMD</span>
+            <span class="text-sm opacity-90">InMaDe Center</span>
+        </div>
+        <div class="flex items-center space-x-4">
+            <button class="relative">
+                <i class="bi bi-bell text-xl"></i>
+                <span class="absolute -top-1 -right-2 bg-red-500 text-xs rounded-full px-1">2</span>
+            </button>
+            <button
+                class="flex items-center space-x-2 px-3 py-1 rounded-md transition duration-200 hover:bg-[#69302f] hover:text-white focus:outline-none">
+                <i class="bi bi-box-arrow-right text-lg"></i>
+                <span>Logout</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- Main Layout -->
+    <div class="flex h-screen overflow-hidden">
+
+        <!-- Sidebar -->
+        <aside class="w-64 bg-white shadow-md flex flex-col">
+            <nav class="flex-1 p-4 space-y-2 text-gray-700">
+                <a href="#"
+                    class="flex items-center px-4 py-2 rounded-md hover:bg-gray-100">
+                    <i class="bi bi-box mr-3"></i>
+                    Dashboard
+                </a>
+
+                <a href="#"
+                    class="flex items-center px-4 py-2 bg-[#7b3b3a] text-white rounded-md">
+                    <i class="bi bi-journal-text mr-3"></i>
+                    Materials Catalog
+                </a>
+
+                <a href="#"
+                    class="relative flex items-center px-4 py-2 rounded-md hover:bg-gray-100">
+                    <i class="bi bi-cart3 mr-3"></i>
+                    Shopping Cart
+                    <span
+                        class="absolute right-5 bg-red-500 text-white text-[11px] font-semibold px-2 py-0.5 rounded-md shadow-sm">
+                        1
+                    </span>
+                </a>
+
+                <a href="#"
+                    class="flex items-center px-4 py-2 rounded-md hover:bg-gray-100">
+                    <i class="bi bi-clock-history mr-3"></i>
+                    Order History
+                </a>
+
+                <a href="#"
+                    class="flex items-center px-4 py-2 rounded-md hover:bg-gray-100">
+                    <i class="bi bi-person mr-3"></i>
+                    Profile
+                </a>
+            </nav>
+        </aside>
+
+
+        <!-- Content -->
+        <main class="flex-1 p-6 overflow-y-auto">
+
+            <h1 class="text-xl font-semibold mb-4">Materials Catalog</h1>
+
+            <!-- Search + Filters -->
+            <div
+                class="bg-white rounded-lg shadow-sm px-4 py-3 flex flex-col md:flex-row md:items-center md:justify-between gap-3 mb-6">
+                <!-- Search -->
+                <div class="relative w-full md:w-1/2">
+                    <i class="bi bi-search absolute left-3 top-2 text-gray-400"></i>
+                    <input type="text"
+                        placeholder="Search products..."
+                        class="w-full pl-10 pr-4 py-2 border border-gray-200 rounded-md focus:ring-1 focus:ring-[#7b3b3a] focus:outline-none" />
+                </div>
+
+                <!-- Filters -->
+                <div class="flex flex-col sm:flex-row gap-3 md:gap-4">
+                    <select
+                        class="border border-gray-200 bg-white rounded-md py-2 px-3 text-gray-700 focus:ring-1 focus:ring-[#7b3b3a] focus:outline-none">
+                        <option>All Categories</option>
+                        <option>Notebooks</option>
+                        <option>Uniforms</option>
+                        <option>Accessories</option>
+                    </select>
+                    <select
+                        class="border border-gray-200 bg-white rounded-md py-2 px-3 text-gray-700 focus:ring-1 focus:ring-[#7b3b3a] focus:outline-none">
+                        <option>All Departments</option>
+                        <option>Engineering</option>
+                        <option>Medical</option>
+                        <option>Science</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Product Grid -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+
+                <!-- Product Card -->
+                <div class="bg-white rounded-lg shadow-sm hover:shadow-md transition p-4 flex flex-col">
+                    <div class="aspect-square bg-gray-100 flex items-center justify-center rounded-md mb-4">
+                        <i class="bi bi-cart text-4xl text-gray-300"></i>
+                    </div>
+                    <h2 class="font-semibold text-gray-800">Engineering Notebook</h2>
+                    <p class="text-sm text-gray-500">Standard engineering notebook with grid pages</p>
+                    <p class="text-sm text-gray-400 mt-1">Engineering</p>
+                    <p class="text-[#7b3b3a] font-semibold mt-2">₱85.00</p>
+                    <p class="text-green-600 text-sm mt-1">50 in stock</p>
+
+                    <!-- Quantity Controls -->
+                    <div class="flex items-center justify-between mt-3">
+                        <span class="text-sm text-gray-600">Quantity</span>
+                        <div class="flex items-center bg-gray-50 border border-gray-300 rounded-md overflow-hidden">
+                            <button class="px-3 py-1 text-gray-700 hover:bg-gray-200 transition active:bg-gray-300">
+                                <i class="bi bi-dash-lg"></i>
+                            </button>
+                            <input type="text"
+                                value="1"
+                                class="w-10 text-center border-x border-gray-300 bg-white text-sm focus:outline-none focus:ring-0"
+                                readonly />
+                            <button class="px-3 py-1 text-gray-700 hover:bg-gray-200 transition active:bg-gray-300">
+                                <i class="bi bi-plus-lg"></i>
+                            </button>
+                        </div>
+                    </div>
+                    <!-- Add to Cart -->
+                    <button
+                        class="mt-4 bg-[#7b3b3a] hover:bg-[#581717] text-white py-2 rounded-md flex justify-center items-center space-x-2 transition">
+                        <i class="bi bi-cart-plus"></i>
+                        <span>Add to Cart</span>
+                    </button>
+                </div>
+
+                <!-- Product Card -->
+                <div class="bg-white rounded-lg shadow-sm hover:shadow-md transition p-4 flex flex-col">
+                    <div class="aspect-square bg-gray-100 flex items-center justify-center rounded-md mb-4">
+                        <i class="bi bi-cart text-4xl text-gray-300"></i>
+                    </div>
+                    <h2 class="font-semibold text-gray-800">Lab Work Notebook - Medical</h2>
+                    <p class="text-sm text-gray-500">Medical department lab notebook</p>
+                    <p class="text-sm text-gray-400 mt-1">Medical</p>
+                    <p class="text-[#7b3b3a] font-semibold mt-2">₱95.00</p>
+                    <p class="text-green-600 text-sm mt-1">30 in stock</p>
+                    <!-- Quantity Controls -->
+                    <div class="flex items-center justify-between mt-3">
+                        <span class="text-sm text-gray-600">Quantity</span>
+                        <div class="flex items-center bg-gray-50 border border-gray-300 rounded-md overflow-hidden">
+                            <button class="px-3 py-1 text-gray-700 hover:bg-gray-200 transition active:bg-gray-300">
+                                <i class="bi bi-dash-lg"></i>
+                            </button>
+                            <input type="text"
+                                value="1"
+                                class="w-10 text-center border-x border-gray-300 bg-white text-sm focus:outline-none focus:ring-0"
+                                readonly />
+                            <button class="px-3 py-1 text-gray-700 hover:bg-gray-200 transition active:bg-gray-300">
+                                <i class="bi bi-plus-lg"></i>
+                            </button>
+                        </div>
+                    </div>
+                    <button
+                        class="mt-4 bg-[#7b3b3a] hover:bg-[#581717] text-white py-2 rounded-md flex justify-center items-center space-x-2 transition">
+                        <i class="bi bi-cart-plus"></i>
+                        <span>Add to Cart</span>
+                    </button>
+                </div>
+
+                <!-- Product Card -->
+                <div class="bg-white rounded-lg shadow-sm hover:shadow-md transition p-4 flex flex-col">
+                    <div class="aspect-square bg-gray-100 flex items-center justify-center rounded-md mb-4">
+                        <i class="bi bi-cart text-4xl text-gray-300"></i>
+                    </div>
+                    <h2 class="font-semibold text-gray-800">Lab Work Notebook - Chemistry</h2>
+                    <p class="text-sm text-gray-500">Chemistry lab notebook with safety guidelines</p>
+                    <p class="text-sm text-gray-400 mt-1">Science</p>
+                    <p class="text-[#7b3b3a] font-semibold mt-2">₱90.00</p>
+                    <p class="text-green-600 text-sm mt-1">25 in stock</p>
+                    <!-- Quantity Controls -->
+                    <div class="flex items-center justify-between mt-3">
+                        <span class="text-sm text-gray-600">Quantity</span>
+                        <div class="flex items-center bg-gray-50 border border-gray-300 rounded-md overflow-hidden">
+                            <button class="px-3 py-1 text-gray-700 hover:bg-gray-200 transition active:bg-gray-300">
+                                <i class="bi bi-dash-lg"></i>
+                            </button>
+                            <input type="text"
+                                value="1"
+                                class="w-10 text-center border-x border-gray-300 bg-white text-sm focus:outline-none focus:ring-0"
+                                readonly />
+                            <button class="px-3 py-1 text-gray-700 hover:bg-gray-200 transition active:bg-gray-300">
+                                <i class="bi bi-plus-lg"></i>
+                            </button>
+                        </div>
+                    </div>
+                    <button
+                        class="mt-4 bg-[#7b3b3a] hover:bg-[#581717] text-white py-2 rounded-md flex justify-center items-center space-x-2 transition">
+                        <i class="bi bi-cart-plus"></i>
+                        <span>Add to Cart</span>
+                    </button>
+                </div>
+
+            </div>
+        </main>
+    </div>
+
+</body>
+
+</html>
