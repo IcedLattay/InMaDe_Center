@@ -13,8 +13,7 @@
         href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" />
 </head>
 
-<body class="bg-gray-100 font-sans"
-    x-data="{ openReceipt: false }">
+<body class="bg-gray-100 font-sans" x-data="{ openReceipts: {} }">
 
     <!-- Topbar -->
     <header class="bg-[#7b3b3a] text-white flex justify-between items-center px-6 py-3 shadow-md">
@@ -29,8 +28,10 @@
             </button>
             <button
                 class="flex items-center space-x-2 px-3 py-1 rounded-md transition duration-200 hover:bg-[#69302f] hover:text-white focus:outline-none">
-                <i class="bi bi-box-arrow-right text-lg"></i>
-                <span>Logout</span>
+                <a href="{% url 'main:logout' %}">
+                    <i class="bi bi-box-arrow-right text-lg"></i>
+                    <span>Logout</span>
+                </a>
             </button>
         </div>
     </header>
@@ -41,31 +42,27 @@
         <!-- Sidebar -->
         <aside class="w-64 bg-white shadow-md flex flex-col">
             <nav class="flex-1 p-4 space-y-2 text-gray-700">
-                <a href="#"
+                <a href="{% url 'dashboard:student_dashboard' %}"
                     class="flex items-center px-4 py-2 rounded-md hover:bg-gray-100">
                     <i class="bi bi-box mr-3"></i> Dashboard
                 </a>
 
-                <a href="#"
+                <a href="{% url 'catalog:catalog' %}"
                     class="flex items-center px-4 py-2 rounded-md hover:bg-gray-100">
                     <i class="bi bi-journal-text mr-3"></i> Materials Catalog
                 </a>
 
-                <a href="#"
+                <a href="{% url 'cart:cart' %}"
                     class="relative flex items-center px-4 py-2 rounded-md hover:bg-gray-100">
                     <i class="bi bi-cart3 mr-3"></i> Shopping Cart
-                    <span
-                        class="absolute right-5 bg-red-500 text-white text-[11px] font-semibold px-2 py-0.5 rounded-md shadow-sm">
-                        2
-                    </span>
                 </a>
 
-                <a href="#"
+                <a href="{% url 'orders:student_orders' %}"
                     class="flex items-center px-4 py-2 bg-[#7b3b3a] text-white rounded-md">
                     <i class="bi bi-clock-history mr-3"></i> Order History
                 </a>
 
-                <a href="#"
+                <a href="{% url 'accounts:profile' %}"
                     class="flex items-center px-4 py-2 rounded-md hover:bg-gray-100">
                     <i class="bi bi-person mr-3"></i> Profile
                 </a>
@@ -76,36 +73,64 @@
         <main class="flex-1 p-6 overflow-y-auto">
             <h1 class="text-xl font-semibold mb-4">Order History</h1>
 
-            <!-- Order Card -->
+            <!-- Messages -->
+            {% if messages %}
+            <div class="mb-6">
+                {% for message in messages %}
+                <div class="{% if message.tags == 'error' %}bg-red-100 border border-red-400 text-red-700{% elif message.tags == 'warning' %}bg-yellow-100 border border-yellow-400 text-yellow-700{% else %}bg-green-100 border border-green-400 text-green-700{% endif %} px-4 py-3 rounded relative mb-2" role="alert">
+                    <span class="block sm:inline">{{ message }}</span>
+                </div>
+                {% endfor %}
+            </div>
+            {% endif %}
+
+            {% if orders %}
+            <!-- Order Cards -->
+            {% for order in orders %}
             <div class="bg-white rounded-lg shadow-sm p-4 mb-4 relative">
+                <!-- Status Badge -->
                 <div class="absolute top-4 right-4">
-                    <span class="text-xs bg-blue-100 text-blue-700 px-2 py-0.5 rounded-md font-medium">Processed</span>
+                    {% if order.status == 'pending' %}
+                    <span class="text-xs bg-yellow-100 text-yellow-700 px-2 py-0.5 rounded-md font-medium">{{ order.get_status_display }}</span>
+                    {% elif order.status == 'processing' %}
+                    <span class="text-xs bg-blue-100 text-blue-700 px-2 py-0.5 rounded-md font-medium">{{ order.get_status_display }}</span>
+                    {% elif order.status == 'processed' %}
+                    <span class="text-xs bg-green-100 text-green-700 px-2 py-0.5 rounded-md font-medium">{{ order.get_status_display }}</span>
+                    {% elif order.status == 'cancelled' %}
+                    <span class="text-xs bg-red-100 text-red-700 px-2 py-0.5 rounded-md font-medium">{{ order.get_status_display }}</span>
+                    {% else %}
+                    <span class="text-xs bg-gray-100 text-gray-700 px-2 py-0.5 rounded-md font-medium">{{ order.get_status_display }}</span>
+                    {% endif %}
                 </div>
 
                 <div class="mb-2">
-                    <h2 class="font-semibold text-gray-800 text-sm">Order #IMDC-2025-63402</h2>
-                    <p class="text-sm text-gray-500">October 27, 2025 at 08:52 AM</p>
+                    <h2 class="font-semibold text-gray-800 text-sm">Order #{{ order.order_number }}</h2>
+                    <p class="text-sm text-gray-500">{{ order.created_at|date:"F d, Y" }} at {{ order.created_at|date:"h:i A" }}</p>
                 </div>
 
                 <div class="text-sm text-gray-700 mt-3">
-                    <p class="font-semibold">Items:</p>
-                    <p>Engineering Notebook × 2</p>
+                    <p class="font-semibold mb-1">Items:</p>
+                    {% for item in order.items.all %}
+                    <p>{{ item.product.name }} × {{ item.quantity }}</p>
+                    {% endfor %}
                 </div>
 
                 <div class="mt-3 border-t pt-3">
                     <div class="flex justify-between text-sm">
                         <span class="font-medium text-gray-700">Total</span>
-                        <span class="font-semibold text-[#7b3b3a]">₱170.00</span>
+                        <span class="font-semibold text-[#7b3b3a]">₱{{ order.total_amount|floatformat:2 }}</span>
                     </div>
                     <div class="mt-1 text-sm text-gray-600">
-                        <p>Payment Method: <span class="font-medium text-gray-800">GCash</span></p>
-                        <p>Transaction ID: <span class="text-gray-700">TXN-1761526366873</span></p>
+                        <p>Payment Method: <span class="font-medium text-gray-800">{{ order.get_payment_method_display }}</span></p>
+                        {% if order.transaction_id %}
+                        <p>Transaction ID: <span class="text-gray-700">{{ order.transaction_id }}</span></p>
+                        {% endif %}
                     </div>
                 </div>
 
                 <!-- Buttons -->
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-4">
-                    <button @click="openReceipt = true"
+                    <button @click="openReceipts['order_{{ order.id }}'] = true"
                         class="flex items-center justify-center border border-gray-300 hover:bg-gray-50 transition text-gray-700 text-sm py-2 rounded-md w-full">
                         <i class="bi bi-file-earmark-text mr-2"></i> View Receipt
                     </button>
@@ -114,116 +139,143 @@
                         <i class="bi bi-qr-code mr-2"></i> Show QR Code
                     </button>
                 </div>
+
+                <!-- Receipt Modal for this order -->
+                <div x-show="openReceipts['order_{{ order.id }}']"
+                    class="fixed inset-0 bg-black/50 flex items-center justify-center z-50"
+                    x-transition.opacity
+                    style="display: none;">
+                    <div class="bg-white rounded-lg shadow-xl w-full max-w-xl p-6 relative"
+                        x-transition.scale>
+                        <!-- Header -->
+                        <div class="flex justify-between items-center mb-4">
+                            <h2 class="font-semibold text-gray-800">E-Receipt</h2>
+                            <button @click="openReceipts['order_{{ order.id }}'] = false"
+                                class="text-gray-400 hover:text-gray-600">
+                                <i class="bi bi-x-lg"></i>
+                            </button>
+                        </div>
+
+                        <!-- Receipt Header -->
+                        <div class="text-center mb-4">
+                            <h3 class="text-[#7b3b3a] font-bold text-xl">IM<span class="text-yellow-500">D</span></h3>
+                            <p class="text-gray-600 text-sm leading-tight">
+                                Instructional Materials Development Center<br>
+                                CIT University
+                            </p>
+                        </div>
+
+                        <hr class="my-3">
+
+                        <!-- Receipt Info -->
+                        <div class="text-sm text-gray-700 space-y-1">
+                            <div class="flex justify-between">
+                                <span>Order ID</span>
+                                <span>{{ order.order_number }}</span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span>Date</span>
+                                <span>{{ order.created_at|date:"F d, Y" }} at {{ order.created_at|date:"h:i A" }}</span>
+                            </div>
+                            {% if order.transaction_id %}
+                            <div class="flex justify-between">
+                                <span>Transaction ID</span>
+                                <span>{{ order.transaction_id }}</span>
+                            </div>
+                            {% endif %}
+                            <div class="flex justify-between">
+                                <span>Payment Method</span>
+                                <span>{{ order.get_payment_method_display }}</span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span>Status</span>
+                                {% if order.status == 'processed' %}
+                                <span class="text-green-600 font-medium">{{ order.get_status_display }}</span>
+                                {% elif order.status == 'pending' %}
+                                <span class="text-yellow-600 font-medium">{{ order.get_status_display }}</span>
+                                {% elif order.status == 'processing' %}
+                                <span class="text-blue-600 font-medium">{{ order.get_status_display }}</span>
+                                {% else %}
+                                <span class="font-medium">{{ order.get_status_display }}</span>
+                                {% endif %}
+                            </div>
+                        </div>
+
+                        <hr class="my-3">
+
+                        <!-- Items Purchased -->
+                        <p class="font-semibold text-gray-800 mb-2">Items Purchased:</p>
+                        <div class="text-sm text-gray-700">
+                            <div class="grid grid-cols-4 font-semibold border-b pb-1">
+                                <span>Item</span>
+                                <span>Qty</span>
+                                <span>Price</span>
+                                <span class="text-right">Total</span>
+                            </div>
+                            {% for item in order.items.all %}
+                            <div class="grid grid-cols-4 py-1 border-b">
+                                <span>{{ item.product.name }}</span>
+                                <span>{{ item.quantity }}</span>
+                                <span>₱{{ item.unit_price|floatformat:2 }}</span>
+                                <span class="text-right">₱{{ item.line_total|floatformat:2 }}</span>
+                            </div>
+                            {% endfor %}
+                            <div class="grid grid-cols-4 font-semibold pt-2">
+                                <span>Total Amount</span>
+                                <span></span>
+                                <span></span>
+                                <span class="text-right">₱{{ order.total_amount|floatformat:2 }}</span>
+                            </div>
+                        </div>
+
+                        <hr class="my-4">
+
+                        <!-- QR Code Placeholder -->
+                        <div class="text-center mb-4">
+                            <p class="font-semibold text-gray-800 mb-2">Claim Verification QR Code</p>
+                            <div class="w-40 h-40 bg-gray-100 flex items-center justify-center text-gray-400 mx-auto rounded-md">
+                                <span class="text-xs">{{ order.order_number }}</span>
+                            </div>
+                            <p class="text-xs text-gray-500 mt-2">
+                                Present this QR code at InMaDe Center to claim your materials
+                            </p>
+                        </div>
+
+                        <hr class="my-3">
+
+                        <!-- Footer -->
+                        <div class="text-center text-sm text-gray-700">
+                            <p class="font-medium mb-1">Thank you for your purchase!</p>
+                            <p class="text-xs text-gray-500">
+                                This is an electronically generated receipt. For inquiries, please contact InMaDe Center.
+                            </p>
+                        </div>
+
+                        <!-- Download Button -->
+                        <button
+                            class="w-full bg-[#7b3b3a] hover:bg-[#581717] text-white py-2 rounded-md mt-4 flex items-center justify-center space-x-2 transition">
+                            <i class="bi bi-download"></i>
+                            <span>Download Receipt</span>
+                        </button>
+                    </div>
+                </div>
             </div>
+            {% endfor %}
+            {% else %}
+            <!-- Empty State -->
+            <div class="bg-white rounded-lg shadow-sm p-8 text-center">
+                <i class="bi bi-inbox text-6xl text-gray-300 mb-4"></i>
+                <p class="text-gray-500 text-lg mb-2">No orders found</p>
+                <p class="text-gray-400 text-sm mb-4">You haven't placed any orders yet.</p>
+                <a href="{% url 'catalog:catalog' %}"
+                    class="inline-block bg-[#7b3b3a] hover:bg-[#581717] text-white px-6 py-2 rounded-md transition font-medium">
+                    Browse Catalog
+                </a>
+            </div>
+            {% endif %}
         </main>
     </div>
 
-    <!-- Receipt Modal -->
-    <div x-show="openReceipt"
-        class="fixed inset-0 bg-black/50 flex items-center justify-center z-50"
-        x-transition.opacity>
-        <div class="bg-white rounded-lg shadow-xl w-full max-w-xl p-6 relative"
-            x-transition.scale>
-            <!-- Header -->
-            <div class="flex justify-between items-center mb-4">
-                <h2 class="font-semibold text-gray-800">E-Receipt</h2>
-                <button @click="openReceipt = false"
-                    class="text-gray-400 hover:text-gray-600">
-                    <i class="bi bi-x-lg"></i>
-                </button>
-            </div>
-
-            <!-- Receipt Header -->
-            <div class="text-center mb-4">
-                <h3 class="text-[#7b3b3a] font-bold text-xl">IM<span class="text-yellow-500">D</span></h3>
-                <p class="text-gray-600 text-sm leading-tight">
-                    Instructional Materials Development Center<br>
-                    CIT University
-                </p>
-            </div>
-
-            <hr class="my-3">
-
-            <!-- Receipt Info -->
-            <div class="text-sm text-gray-700 space-y-1">
-                <div class="flex justify-between">
-                    <span>Order ID</span>
-                    <span>IMDC-2025-63402</span>
-                </div>
-                <div class="flex justify-between">
-                    <span>Date</span>
-                    <span>October 27, 2025 at 08:52 AM</span>
-                </div>
-                <div class="flex justify-between">
-                    <span>Transaction ID</span>
-                    <span>TXN-1761526366873</span>
-                </div>
-                <div class="flex justify-between">
-                    <span>Payment Method</span>
-                    <span>GCash</span>
-                </div>
-                <div class="flex justify-between">
-                    <span>Status</span>
-                    <span class="text-green-600 font-medium">Processed</span>
-                </div>
-            </div>
-
-            <hr class="my-3">
-
-            <!-- Items Purchased -->
-            <p class="font-semibold text-gray-800 mb-2">Items Purchased:</p>
-            <div class="text-sm text-gray-700">
-                <div class="grid grid-cols-4 font-semibold border-b pb-1">
-                    <span>Item</span>
-                    <span>Qty</span>
-                    <span>Price</span>
-                    <span class="text-right">Total</span>
-                </div>
-                <div class="grid grid-cols-4 py-1 border-b">
-                    <span>Engineering Notebook</span>
-                    <span>2</span>
-                    <span>₱85.00</span>
-                    <span class="text-right">₱170.00</span>
-                </div>
-                <div class="grid grid-cols-4 font-semibold pt-2">
-                    <span>Total Amount</span>
-                    <span></span>
-                    <span></span>
-                    <span class="text-right">₱170.00</span>
-                </div>
-            </div>
-
-            <hr class="my-4">
-
-            <!-- QR Code Placeholder -->
-            <div class="text-center mb-4">
-                <p class="font-semibold text-gray-800 mb-2">Claim Verification QR Code</p>
-                <div class="w-40 h-40 bg-gray-100 flex items-center justify-center text-gray-400 mx-auto rounded-md">
-                    QR Code
-                </div>
-                <p class="text-xs text-gray-500 mt-2">
-                    Present this QR code at InMaDe Center to claim your materials
-                </p>
-            </div>
-
-            <hr class="my-3">
-
-            <!-- Footer -->
-            <div class="text-center text-sm text-gray-700">
-                <p class="font-medium mb-1">Thank you for your purchase!</p>
-                <p class="text-xs text-gray-500">
-                    This is an electronically generated receipt. For inquiries, please contact InMaDe Center.
-                </p>
-            </div>
-
-            <!-- Download Button -->
-            <button
-                class="w-full bg-[#7b3b3a] hover:bg-[#581717] text-white py-2 rounded-md mt-4 flex items-center justify-center space-x-2 transition">
-                <i class="bi bi-download"></i>
-                <span>Download Receipt</span>
-            </button>
-        </div>
-    </div>
 
 </body>
 

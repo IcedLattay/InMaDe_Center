@@ -26,8 +26,10 @@
             </button>
             <button
                 class="flex items-center space-x-2 px-3 py-1 rounded-md transition duration-200 hover:bg-[#69302f] hover:text-white focus:outline-none">
-                <i class="bi bi-box-arrow-right text-lg"></i>
-                <span>Logout</span>
+                <a href="{% url 'main:logout' %}">
+                    <i class="bi bi-box-arrow-right text-lg"></i>
+                    <span>Logout</span>
+                </a>
             </button>
         </div>
     </header>
@@ -39,19 +41,19 @@
         <!-- Sidebar -->
         <aside class="w-64 bg-white shadow-md flex flex-col">
             <nav class="flex-1 p-4 space-y-2 text-gray-700">
-                <a href="#"
-                    class="flex items-center px-4 py-2 rounded-md hover:bg-gray-100">
+                <a href="{% url 'dashboard:student_dashboard' %}"
+                    class="flex items-center px-4 py-2 bg-[#7b3b3a] text-white rounded-md">
                     <i class="bi bi-box mr-3"></i>
                     Dashboard
                 </a>
 
-                <a href="#"
-                    class="flex items-center px-4 py-2 bg-[#7b3b3a] text-white rounded-md">
+                <a href="{% url 'catalog:catalog' %}"
+                    class="flex items-center px-4 py-2 rounded-md hover:bg-gray-100">
                     <i class="bi bi-journal-text mr-3"></i>
                     Materials Catalog
                 </a>
 
-                <a href="#"
+                <a href="{% url 'cart:cart' %}"
                     class="relative flex items-center px-4 py-2 rounded-md hover:bg-gray-100">
                     <i class="bi bi-cart3 mr-3"></i>
                     Shopping Cart
@@ -61,13 +63,13 @@
                     </span>
                 </a>
 
-                <a href="#"
+                <a href="{% url 'orders:student_orders' %}"
                     class="flex items-center px-4 py-2 rounded-md hover:bg-gray-100">
                     <i class="bi bi-clock-history mr-3"></i>
                     Order History
                 </a>
 
-                <a href="#"
+                <a href="{% url 'accounts:profile' %}"
                     class="flex items-center px-4 py-2 rounded-md hover:bg-gray-100">
                     <i class="bi bi-person mr-3"></i>
                     Profile
@@ -88,9 +90,9 @@
                 <div class="absolute inset-0 bg-black/40 flex flex-col justify-center items-start px-8 text-white">
                     <h2 class="text-2xl font-semibold">Your One-Stop Shop for Learning Materials</h2>
                     <p class="text-sm mt-1 mb-4">Get all your instructional materials conveniently</p>
-                    <button class="bg-[#7b3b3a] hover:bg-[#581717] text-white px-4 py-2 rounded-md flex items-center">
+                    <a href="{% url 'catalog:catalog' %}" class="bg-[#7b3b3a] hover:bg-[#581717] text-white px-4 py-2 rounded-md flex items-center">
                         <i class="bi bi-cart mr-2"></i> Browse Catalog
-                    </button>
+                    </a>
                 </div>
             </div>
 

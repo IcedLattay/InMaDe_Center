@@ -41,7 +41,7 @@
                     {% endif %}
 
                     <form method="POST"
-                        action="{% url 'register' %}"
+                        action="{% url 'main:register' %}"
                         class="space-y-4"
                         id="register-form">
                         {% csrf_token %}
@@ -130,7 +130,7 @@
                     </form>
 
                     <div class="text-center mt-2">
-                        <a href="{% url 'login' %}"
+                        <a href="{% url 'main:login' %}"
                             class="text-sm text-gray-600 hover:underline font-bold">Already have an account?</a>
                     </div>
                 </div>

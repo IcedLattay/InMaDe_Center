@@ -26,8 +26,10 @@
             </button>
             <button
                 class="flex items-center space-x-2 px-3 py-1 rounded-md transition duration-200 hover:bg-[#69302f] hover:text-white focus:outline-none">
-                <i class="bi bi-box-arrow-right text-lg"></i>
-                <span>Logout</span>
+                <a href="{% url 'main:logout' %}">
+                    <i class="bi bi-box-arrow-right text-lg"></i>
+                    <span>Logout</span>
+                </a>
             </button>
         </div>
     </header>
@@ -38,32 +40,34 @@
         <!-- Sidebar -->
         <aside class="w-64 bg-white shadow-md flex flex-col">
             <nav class="flex-1 p-4 space-y-2 text-gray-700">
-                <a href="#"
+                <a href="{% url 'dashboard:student_dashboard' %}"
                     class="flex items-center px-4 py-2 rounded-md hover:bg-gray-100">
                     <i class="bi bi-box mr-3"></i> Dashboard
                 </a>
 
-                <a href="#"
+                <a href="{% url 'catalog:catalog' %}"
                     class="flex items-center px-4 py-2 rounded-md hover:bg-gray-100">
                     <i class="bi bi-journal-text mr-3"></i> Materials Catalog
                 </a>
 
                 <!-- Shopping Cart with badge -->
-                <a href="#"
-                    class="relative flex items-center px-4 py-2 bg-[#7b3b3a] text-white rounded-md">
+                <a href="{% url 'cart:cart' %}"
+                    class="relative flex items-center px-4 py-2 rounded-md hover:bg-gray-100">
                     <i class="bi bi-cart3 mr-3"></i> Shopping Cart
+                    {% if cart.total_items > 0 %}
                     <span
                         class="absolute right-5 bg-red-500 text-white text-[11px] font-semibold px-2 py-0.5 rounded-md shadow-sm">
-                        2
+                        {{ cart.total_items }}
                     </span>
+                    {% endif %}
                 </a>
 
-                <a href="#"
+                <a href="{% url 'orders:student_orders' %}"
                     class="flex items-center px-4 py-2 rounded-md hover:bg-gray-100">
                     <i class="bi bi-clock-history mr-3"></i> Order History
                 </a>
 
-                <a href="#"
+                <a href="{% url 'accounts:profile' %}"
                     class="flex items-center px-4 py-2 rounded-md hover:bg-gray-100">
                     <i class="bi bi-person mr-3"></i> Profile
                 </a>
@@ -73,105 +77,137 @@
         <!-- Main Content -->
         <main class="flex-1 p-6 overflow-y-auto flex flex-col md:flex-row md:space-x-6">
 
+            <!-- Messages -->
+            {% if messages %}
+            <div class="mb-6 col-span-full">
+                {% for message in messages %}
+                <div class="{% if message.tags == 'error' %}bg-red-100 border border-red-400 text-red-700{% elif message.tags == 'warning' %}bg-yellow-100 border border-yellow-400 text-yellow-700{% else %}bg-green-100 border border-green-400 text-green-700{% endif %} px-4 py-3 rounded relative mb-2" role="alert">
+                    <span class="block sm:inline">{{ message }}</span>
+                </div>
+                {% endfor %}
+            </div>
+            {% endif %}
+
             <!-- Left Section -->
             <div class="flex-1 space-y-6">
 
                 <div class="flex justify-between items-center">
                     <h1 class="text-xl font-semibold">Checkout</h1>
-                    <button
+                    <a href="{% url 'cart:cart' %}"
                         class="text-gray-600 hover:text-gray-800 text-sm border border-gray-300 rounded-md px-3 py-1 transition">
                         Cancel
-                    </button>
+                    </a>
                 </div>
 
-                <!-- Payment Methods -->
-                <div class="bg-white rounded-lg shadow-sm p-4">
-                    <h2 class="font-semibold text-gray-800 mb-3">Payment Method</h2>
+                <form method="POST" action="{% url 'orders:checkout' %}" id="checkout-form">
+                    {% csrf_token %}
+                    
+                    <!-- Payment Methods -->
+                    <div class="bg-white rounded-lg shadow-sm p-4">
+                        <h2 class="font-semibold text-gray-800 mb-3">Payment Method</h2>
 
-                    <div class="space-y-2 text-gray-700">
-                        <!-- Option -->
-                        <label
-                            class="flex items-center justify-between cursor-pointer p-2 rounded-md hover:bg-gray-50 border border-transparent hover:border-gray-200 transition">
-                            <div class="flex items-center space-x-2">
-                                <input type="radio"
-                                    name="payment"
-                                    checked
-                                    class="w-4 h-4 text-[#7b3b3a] focus:ring-[#7b3b3a] border-gray-300" />
-                                <span class="font-medium">GCash</span>
-                            </div>
-                            <i class="bi bi-phone-fill text-gray-400"></i>
-                        </label>
+                        <div class="space-y-2 text-gray-700">
+                            <!-- GCash -->
+                            <label
+                                class="flex items-center justify-between cursor-pointer p-2 rounded-md hover:bg-gray-50 border border-transparent hover:border-gray-200 transition">
+                                <div class="flex items-center space-x-2">
+                                    <input type="radio"
+                                        name="payment_method"
+                                        value="gcash"
+                                        {% if not payment_method or payment_method == 'gcash' %}checked{% endif %}
+                                        onchange="toggleMobileNumber(true)"
+                                        class="w-4 h-4 text-[#7b3b3a] focus:ring-[#7b3b3a] border-gray-300" />
+                                    <span class="font-medium">GCash</span>
+                                </div>
+                                <i class="bi bi-phone-fill text-gray-400"></i>
+                            </label>
 
-                        <!-- Option -->
-                        <label
-                            class="flex items-center justify-between cursor-pointer p-2 rounded-md hover:bg-gray-50 border border-transparent hover:border-gray-200 transition">
-                            <div class="flex items-center space-x-2">
-                                <input type="radio"
-                                    name="payment"
-                                    class="w-4 h-4 text-[#7b3b3a] focus:ring-[#7b3b3a] border-gray-300" />
-                                <span class="font-medium">PayMaya</span>
-                            </div>
-                            <i class="bi bi-credit-card-2-front text-gray-400"></i>
-                        </label>
+                            <!-- PayMaya -->
+                            <label
+                                class="flex items-center justify-between cursor-pointer p-2 rounded-md hover:bg-gray-50 border border-transparent hover:border-gray-200 transition">
+                                <div class="flex items-center space-x-2">
+                                    <input type="radio"
+                                        name="payment_method"
+                                        value="paymaya"
+                                        {% if payment_method == 'paymaya' %}checked{% endif %}
+                                        onchange="toggleMobileNumber(true)"
+                                        class="w-4 h-4 text-[#7b3b3a] focus:ring-[#7b3b3a] border-gray-300" />
+                                    <span class="font-medium">PayMaya</span>
+                                </div>
+                                <i class="bi bi-credit-card-2-front text-gray-400"></i>
+                            </label>
 
-                        <!-- Option -->
-                        <label
-                            class="flex items-center justify-between cursor-pointer p-2 rounded-md hover:bg-gray-50 border border-transparent hover:border-gray-200 transition">
-                            <div class="flex items-center space-x-2">
-                                <input type="radio"
-                                    name="payment"
-                                    class="w-4 h-4 text-[#7b3b3a] focus:ring-[#7b3b3a] border-gray-300" />
-                                <span class="font-medium">Credit/Debit Card</span>
-                            </div>
-                            <i class="bi bi-credit-card text-gray-400"></i>
-                        </label>
+                            <!-- Credit/Debit Card -->
+                            <label
+                                class="flex items-center justify-between cursor-pointer p-2 rounded-md hover:bg-gray-50 border border-transparent hover:border-gray-200 transition">
+                                <div class="flex items-center space-x-2">
+                                    <input type="radio"
+                                        name="payment_method"
+                                        value="card"
+                                        {% if payment_method == 'card' %}checked{% endif %}
+                                        onchange="toggleMobileNumber(false)"
+                                        class="w-4 h-4 text-[#7b3b3a] focus:ring-[#7b3b3a] border-gray-300" />
+                                    <span class="font-medium">Credit/Debit Card</span>
+                                </div>
+                                <i class="bi bi-credit-card text-gray-400"></i>
+                            </label>
 
-                        <!-- Option -->
-                        <label
-                            class="flex items-center justify-between cursor-pointer p-2 rounded-md hover:bg-gray-50 border border-transparent hover:border-gray-200 transition">
-                            <div class="flex items-center space-x-2">
-                                <input type="radio"
-                                    name="payment"
-                                    class="w-4 h-4 text-[#7b3b3a] focus:ring-[#7b3b3a] border-gray-300" />
-                                <span class="font-medium">Pay Onsite (Accounting Office)</span>
-                            </div>
-                            <i class="bi bi-building text-gray-400"></i>
-                        </label>
+                            <!-- Pay Onsite -->
+                            <label
+                                class="flex items-center justify-between cursor-pointer p-2 rounded-md hover:bg-gray-50 border border-transparent hover:border-gray-200 transition">
+                                <div class="flex items-center space-x-2">
+                                    <input type="radio"
+                                        name="payment_method"
+                                        value="onsite"
+                                        {% if payment_method == 'onsite' %}checked{% endif %}
+                                        onchange="toggleMobileNumber(false)"
+                                        class="w-4 h-4 text-[#7b3b3a] focus:ring-[#7b3b3a] border-gray-300" />
+                                    <span class="font-medium">Pay Onsite (Accounting Office)</span>
+                                </div>
+                                <i class="bi bi-building text-gray-400"></i>
+                            </label>
+                        </div>
                     </div>
-                </div>
 
-
-                <!-- E-Wallet Details -->
-                <div class="bg-white rounded-lg shadow-sm p-4">
-                    <h2 class="font-semibold text-gray-800 mb-3">E-Wallet Details</h2>
-                    <div class="space-y-2">
-                        <label class="text-sm text-gray-600">Mobile Number</label>
-                        <input type="text"
-                            value="099XXXXXXXX"
-                            class="w-full bg-gray-100 text-gray-700 text-sm rounded-md px-3 py-2 focus:outline-none"
-                            readonly />
+                    <!-- E-Wallet Details -->
+                    <div class="bg-white rounded-lg shadow-sm p-4" id="e-wallet-section">
+                        <h2 class="font-semibold text-gray-800 mb-3">E-Wallet Details</h2>
+                        <div class="space-y-2">
+                            <label class="text-sm text-gray-600">Mobile Number <span class="text-red-500" id="mobile-required">*</span></label>
+                            <input type="text"
+                                name="mobile_number"
+                                id="mobile_number"
+                                value="{{ mobile_number|default:'' }}"
+                                placeholder="09123456789 or +639123456789"
+                                class="w-full border border-gray-300 text-gray-700 text-sm rounded-md px-3 py-2 focus:outline-none focus:ring-1 focus:ring-[#7b3b3a]" />
+                            <p class="text-xs text-gray-500">Format: 09123456789 or +639123456789</p>
+                            <div id="mobile-error" class="text-red-500 text-sm mt-1 hidden"></div>
+                        </div>
+                        <div
+                            class="mt-3 bg-yellow-100 text-yellow-700 text-sm px-3 py-2 rounded-md border border-yellow-200">
+                            <i class="bi bi-exclamation-triangle-fill mr-2"></i>
+                            Note: This is a demo. No actual payment will be processed.
+                        </div>
                     </div>
-                    <div
-                        class="mt-3 bg-yellow-100 text-yellow-700 text-sm px-3 py-2 rounded-md border border-yellow-200">
-                        <i class="bi bi-exclamation-triangle-fill mr-2"></i>
-                        Note: This is a demo. No actual payment will be processed.
-                    </div>
-                </div>
+                </form>
             </div>
 
             <!-- Order Summary -->
             <div class="w-full md:w-80 bg-white rounded-lg shadow-sm p-4 mt-6 md:mt-0 self-start">
                 <h2 class="font-semibold text-gray-800 mb-3">Order Summary</h2>
+                {% for cart_item in cart_items %}
                 <div class="flex justify-between text-sm text-gray-700 mb-2">
-                    <span>Engineering Notebook × 2</span>
-                    <span>₱170.00</span>
+                    <span>{{ cart_item.product.name }} × {{ cart_item.quantity }}</span>
+                    <span>₱{{ cart_item.line_total|floatformat:2 }}</span>
                 </div>
+                {% endfor %}
                 <hr class="my-2">
                 <div class="flex justify-between font-semibold text-gray-800 mb-4">
                     <span>Total</span>
-                    <span>₱170.00</span>
+                    <span>₱{{ cart.subtotal_amount|floatformat:2 }}</span>
                 </div>
-                <button
+                <button type="submit"
+                    form="checkout-form"
                     class="w-full bg-[#7b3b3a] hover:bg-[#581717] text-white py-2 rounded-md transition font-medium shadow-sm">
                     Confirm Payment
                 </button>
@@ -179,6 +215,90 @@
 
         </main>
     </div>
+
+    <script>
+        // Toggle mobile number requirement based on payment method
+        function toggleMobileNumber(required) {
+            const mobileInput = document.getElementById('mobile_number');
+            const eWalletSection = document.getElementById('e-wallet-section');
+            const mobileRequired = document.getElementById('mobile-required');
+            
+            if (required) {
+                eWalletSection.style.display = 'block';
+                mobileInput.setAttribute('required', 'required');
+                mobileRequired.style.display = 'inline';
+            } else {
+                eWalletSection.style.display = 'none';
+                mobileInput.removeAttribute('required');
+                mobileInput.value = '';
+                mobileRequired.style.display = 'none';
+            }
+        }
+
+        // Initialize on page load
+        document.addEventListener('DOMContentLoaded', function() {
+            const selectedPayment = document.querySelector('input[name="payment_method"]:checked');
+            if (selectedPayment) {
+                const isEWallet = selectedPayment.value === 'gcash' || selectedPayment.value === 'paymaya';
+                toggleMobileNumber(isEWallet);
+            }
+        });
+
+        // Form validation before submission
+        document.getElementById('checkout-form').addEventListener('submit', function(e) {
+            const selectedPayment = document.querySelector('input[name="payment_method"]:checked').value;
+            const mobileInput = document.getElementById('mobile_number');
+            const mobileError = document.getElementById('mobile-error');
+            
+            // Check if e-wallet payment method is selected
+            if (selectedPayment === 'gcash' || selectedPayment === 'paymaya') {
+                const mobileNumber = mobileInput.value.trim();
+                
+                if (!mobileNumber) {
+                    e.preventDefault();
+                    mobileError.textContent = 'Mobile number is required for e-wallet payments';
+                    mobileError.classList.remove('hidden');
+                    mobileInput.focus();
+                    return false;
+                }
+                
+                // Validate Philippine mobile number format
+                const mobilePattern = /^(09|\+639)\d{9}$/;
+                const cleanedNumber = mobileNumber.replace(/[\s\-]/g, '');
+                
+                if (!mobilePattern.test(cleanedNumber)) {
+                    e.preventDefault();
+                    mobileError.textContent = 'Please enter a valid Philippine mobile number (e.g., 09123456789 or +639123456789)';
+                    mobileError.classList.remove('hidden');
+                    mobileInput.focus();
+                    return false;
+                }
+                
+                mobileError.classList.add('hidden');
+            } else {
+                mobileError.classList.add('hidden');
+            }
+        });
+
+        // Clear error when user types
+        document.getElementById('mobile_number').addEventListener('input', function() {
+            document.getElementById('mobile-error').classList.add('hidden');
+        });
+
+        // Auto-hide messages after 5 seconds
+        document.addEventListener('DOMContentLoaded', function() {
+            const messages = document.querySelectorAll('[role="alert"]');
+            messages.forEach(function(message) {
+                setTimeout(function() {
+                    message.style.transition = 'opacity 0.5s';
+                    message.style.opacity = '0';
+                    setTimeout(function() {
+                        message.remove();
+                    }, 500);
+                }, 5000);
+            });
+        });
+    </script>
 
 </body>
 

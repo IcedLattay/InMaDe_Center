@@ -1,0 +1,107 @@
+from django.shortcuts import render
+from django.contrib.auth.decorators import login_required
+from django.db.models import Q
+from django.utils.text import slugify
+from .models import Product, Category, Department
+
+
+def _ensure_default_products():
+    """Ensure default sample products exist in the database"""
+    # Create or get Engineering department
+    eng_dept, _ = Department.objects.get_or_create(
+        name='Engineering',
+        defaults={'slug': slugify('Engineering')}
+    )
+    
+    # Create or get Medical department
+    med_dept, _ = Department.objects.get_or_create(
+        name='Medical',
+        defaults={'slug': slugify('Medical')}
+    )
+    
+    # Create or get Science department
+    sci_dept, _ = Department.objects.get_or_create(
+        name='Science',
+        defaults={'slug': slugify('Science')}
+    )
+    
+    # Create or get Notebooks category
+    notebooks_cat, _ = Category.objects.get_or_create(
+        name='Notebooks',
+        defaults={'slug': slugify('Notebooks')}
+    )
+    
+    # Create or get Engineering Notebook
+    Product.objects.get_or_create(
+        name='Engineering Notebook',
+        defaults={
+            'description': 'Standard engineering notebook with grid pages',
+            'price': 85.00,
+            'stock': 50,
+            'is_active': True,
+            'category': notebooks_cat,
+            'department': eng_dept
+        }
+    )
+    
+    # Create or get Lab Work Notebook - Medical
+    Product.objects.get_or_create(
+        name='Lab Work Notebook - Medical',
+        defaults={
+            'description': 'Medical department lab notebook',
+            'price': 95.00,
+            'stock': 30,
+            'is_active': True,
+            'category': notebooks_cat,
+            'department': med_dept
+        }
+    )
+    
+    # Create or get Lab Work Notebook - Chemistry
+    Product.objects.get_or_create(
+        name='Lab Work Notebook - Chemistry',
+        defaults={
+            'description': 'Chemistry lab notebook with safety guidelines',
+            'price': 90.00,
+            'stock': 25,
+            'is_active': True,
+            'category': notebooks_cat,
+            'department': sci_dept
+        }
+    )
+
+
+@login_required
+def catalog_view(request):
+    """Materials catalog view"""
+    # Ensure default products exist
+    _ensure_default_products()
+    
+    products = Product.objects.filter(is_active=True).select_related('category', 'department')
+    categories = Category.objects.all()
+    departments = Department.objects.all()
+    
+    # Filter by category if provided
+    category_slug = request.GET.get('category')
+    if category_slug:
+        products = products.filter(category__slug=category_slug)
+    
+    # Filter by department if provided
+    department_slug = request.GET.get('department')
+    if department_slug:
+        products = products.filter(department__slug=department_slug)
+    
+    # Search functionality - search in name and description
+    search_query = request.GET.get('search')
+    if search_query:
+        products = products.filter(
+            Q(name__icontains=search_query) | Q(description__icontains=search_query)
+        )
+    
+    context = {
+        'products': products,
+        'categories': categories,
+        'departments': departments,
+        'user': request.user,
+    }
+    return render(request, 'student/catalog.html', context)

@@ -45,7 +45,14 @@ INSTALLED_APPS = [
     'django.contrib.sessions',
     'django.contrib.messages',
     'django.contrib.staticfiles',
-    'main',
+    # Custom apps
+    'core',
+    'accounts',
+    'catalog',
+    'cart',
+    'orders',
+    'dashboard',
+    'main',  # Keep for now, we'll migrate gradually
 ]
 
 MIDDLEWARE = [
@@ -140,3 +147,6 @@ MEDIA_ROOT = BASE_DIR / "media"
 # https://docs.djangoproject.com/en/5.2/ref/settings/#default-auto-field
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
+
+# Use custom user model
+AUTH_USER_MODEL = 'accounts.User'

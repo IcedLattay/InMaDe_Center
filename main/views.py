@@ -1,6 +1,6 @@
 from django.shortcuts import render, redirect
-from django.contrib.auth import authenticate, login, logout
-from django.contrib.auth.models import User
+from django.contrib.auth import authenticate, login, logout, get_user_model
+User = get_user_model()
 from django.contrib import messages
 from django.http import HttpResponse
 import re
@@ -41,19 +41,19 @@ def login_page(request):
             validate_username_or_email(username_or_email)
         except ValidationError as e:
             messages.error(request, str(e))
-            return render(request, "login-student.html", {
+            return render(request, "accounts/login-student.html", {
                 'username_value': username_or_email
             })
         
         if not password:
             messages.error(request, "Password is required")
-            return render(request, "login-student.html", {
+            return render(request, "accounts/login-student.html", {
                 'username_value': username_or_email
             })
         
         if len(password) < 8:
             messages.error(request, "Password must be at least 8 characters long")
-            return render(request, "login-student.html", {
+            return render(request, "accounts/login-student.html", {
                 'username_value': username_or_email
             })
         
@@ -66,26 +66,31 @@ def login_page(request):
                 next_url = request.GET.get('next')
                 if next_url:
                     return redirect(next_url)
-                return redirect("home")
+                # Redirect directly to appropriate dashboard based on user type
+                if user.is_staff:
+                    return redirect("dashboard:staff_dashboard")
+                else:
+                    return redirect("dashboard:student_dashboard")
             else:
                 messages.error(request, "Your account is disabled")
         else:
             messages.error(request, "Invalid username/email or password")
 
-    return render(request, "login-student.html")
+    return render(request, "accounts/login-student.html")
 
 def logout_user(request):
     logout(request)
     messages.success(request, "You have been successfully logged out.")
-    return redirect('login')
+    return redirect('main:login')
 
 def home_page(request):
     if not request.user.is_authenticated:
-        return redirect("login")
-    context = {
-        'user': request.user,
-    }
-    return render(request, "home.html", context)
+        return redirect("main:login")
+    # Redirect to appropriate dashboard based on user type
+    if request.user.is_staff:
+        return redirect("dashboard:staff_dashboard")
+    else:
+        return redirect("dashboard:student_dashboard")
 
 
 def validate_email(email):
@@ -210,7 +215,7 @@ def register_page(request):
             )
             
             messages.success(request, "Account created successfully! Please log in.")
-            return redirect("login")
+            return redirect("main:login")
             
         except Exception as e:
             messages.error(request, "An error occurred during registration. Please try again.")
@@ -227,7 +232,6 @@ def hello_page(request):
     return HttpResponse("Hello, this is a test page!")
 
 import re
-from django.contrib.auth.models import User
 from django.contrib import messages
 from django.shortcuts import render, redirect
 from django.utils.html import escape

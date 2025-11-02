@@ -38,7 +38,7 @@
                     </div>
                     {% endif %}
 
-                    <form id="login-form" method="post" action="{% url 'login' %}" class="space-y-4">
+                    <form id="login-form" method="post" action="{% url 'main:login' %}" class="space-y-4">
                         {% csrf_token %}
                         <div>
                             <input type="text"
@@ -74,11 +74,11 @@
                     </form>
 
                     <div class="text-center mt-4">
-                        <a href="{% url 'forgot_password' %}"
+                        <a href="{% url 'main:forgot_password' %}"
                             class="text-sm text-gray-600 hover:underline font-bold">Forgot Password?</a>
                     </div>
                     <div class="text-center mt-2">
-                        <a href="{% url 'register' %}"
+                        <a href="{% url 'main:register' %}"
                             class="text-sm text-gray-600 hover:underline font-bold">Don't have an account?</a>
                     </div>
                 </div>

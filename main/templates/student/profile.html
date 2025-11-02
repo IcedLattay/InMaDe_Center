@@ -38,17 +38,17 @@
         <!-- Sidebar -->
         <aside class="w-64 bg-white shadow-md flex flex-col">
             <nav class="flex-1 p-4 space-y-2 text-gray-700">
-                <a href="#"
+                <a href="{% url 'dashboard:student_dashboard' %}"
                     class="flex items-center px-4 py-2 rounded-md hover:bg-gray-100">
                     <i class="bi bi-box mr-3"></i> Dashboard
                 </a>
 
-                <a href="#"
+                <a href="{% url 'catalog:catalog' %}"
                     class="flex items-center px-4 py-2 rounded-md hover:bg-gray-100">
                     <i class="bi bi-journal-text mr-3"></i> Materials Catalog
                 </a>
 
-                <a href="#"
+                <a href="{% url 'cart:cart' %}"
                     class="relative flex items-center px-4 py-2 rounded-md hover:bg-gray-100">
                     <i class="bi bi-cart3 mr-3"></i> Shopping Cart
                     <span
@@ -57,12 +57,12 @@
                     </span>
                 </a>
 
-                <a href="#"
+                <a href="{% url 'orders:student_orders' %}"
                     class="flex items-center px-4 py-2 rounded-md hover:bg-gray-100">
                     <i class="bi bi-clock-history mr-3"></i> Order History
                 </a>
 
-                <a href="#"
+                <a href="{% url 'accounts:profile' %}"
                     class="flex items-center px-4 py-2 bg-[#7b3b3a] text-white rounded-md">
                     <i class="bi bi-person mr-3"></i> Profile
                 </a>

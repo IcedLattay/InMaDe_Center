@@ -26,8 +26,10 @@
             </button>
             <button
                 class="flex items-center space-x-2 px-3 py-1 rounded-md transition duration-200 hover:bg-[#69302f] hover:text-white focus:outline-none">
-                <i class="bi bi-box-arrow-right text-lg"></i>
-                <span>Logout</span>
+                <a href="{% url 'main:logout' %}">
+                    <i class="bi bi-box-arrow-right text-lg"></i>
+                    <span>Logout</span>
+                </a>
             </button>
         </div>
     </header>
@@ -38,32 +40,34 @@
         <!-- Sidebar -->
         <aside class="w-64 bg-white shadow-md flex flex-col">
             <nav class="flex-1 p-4 space-y-2 text-gray-700">
-                <a href="#"
+                <a href="{% url 'dashboard:student_dashboard' %}"
                     class="flex items-center px-4 py-2 rounded-md hover:bg-gray-100">
                     <i class="bi bi-box mr-3"></i> Dashboard
                 </a>
 
-                <a href="#"
+                <a href="{% url 'catalog:catalog' %}"
                     class="flex items-center px-4 py-2 rounded-md hover:bg-gray-100">
                     <i class="bi bi-journal-text mr-3"></i> Materials Catalog
                 </a>
 
                 <!-- Active Shopping Cart with badge -->
-                <a href="#"
+                <a href="{% url 'cart:cart' %}"
                     class="relative flex items-center px-4 py-2 bg-[#7b3b3a] text-white rounded-md">
                     <i class="bi bi-cart3 mr-3"></i> Shopping Cart
+                    {% if cart.total_items > 0 %}
                     <span
                         class="absolute right-5 bg-red-500 text-white text-[11px] font-semibold px-2 py-0.5 rounded-md shadow-sm">
-                        2
+                        {{ cart.total_items }}
                     </span>
+                    {% endif %}
                 </a>
 
-                <a href="#"
+                <a href="{% url 'orders:student_orders' %}"
                     class="flex items-center px-4 py-2 rounded-md hover:bg-gray-100">
                     <i class="bi bi-clock-history mr-3"></i> Order History
                 </a>
 
-                <a href="#"
+                <a href="{% url 'accounts:profile' %}"
                     class="flex items-center px-4 py-2 rounded-md hover:bg-gray-100">
                     <i class="bi bi-person mr-3"></i> Profile
                 </a>
@@ -74,7 +78,20 @@
         <main class="flex-1 p-6 overflow-y-auto">
             <h1 class="text-xl font-semibold mb-4">Shopping Cart</h1>
 
-            <!-- Cart Item -->
+            <!-- Messages -->
+            {% if messages %}
+            <div class="mb-6">
+                {% for message in messages %}
+                <div class="{% if message.tags == 'error' %}bg-red-100 border border-red-400 text-red-700{% else %}bg-green-100 border border-green-400 text-green-700{% endif %} px-4 py-3 rounded relative mb-2" role="alert">
+                    <span class="block sm:inline">{{ message }}</span>
+                </div>
+                {% endfor %}
+            </div>
+            {% endif %}
+
+            {% if cart_items %}
+            <!-- Cart Items -->
+            {% for cart_item in cart_items %}
             <div
                 class="bg-white rounded-lg shadow-sm p-4 mb-6 flex flex-col md:flex-row md:items-center md:justify-between">
                 <div class="flex items-center space-x-4">
@@ -82,52 +99,137 @@
                         <i class="bi bi-cart text-3xl text-gray-300"></i>
                     </div>
                     <div>
-                        <h2 class="font-semibold text-gray-800">Engineering Notebook</h2>
-                        <p class="text-sm text-gray-500">Standard engineering notebook with grid pages</p>
-                        <p class="text-[#7b3b3a] font-semibold mt-1">₱85.00</p>
+                        <h2 class="font-semibold text-gray-800">{{ cart_item.product.name }}</h2>
+                        <p class="text-sm text-gray-500">{{ cart_item.product.description|truncatewords:10|default:"No description" }}</p>
+                        <p class="text-[#7b3b3a] font-semibold mt-1">₱{{ cart_item.product.price|floatformat:2 }}</p>
+                        {% if cart_item.product.stock < cart_item.quantity %}
+                        <p class="text-red-600 text-xs mt-1">Only {{ cart_item.product.stock }} available</p>
+                        {% endif %}
                     </div>
                 </div>
 
                 <!-- Quantity + Delete -->
                 <div class="flex items-center space-x-4 mt-4 md:mt-0">
-                    <div class="flex items-center bg-gray-50 border border-gray-300 rounded-md overflow-hidden">
-                        <button class="px-3 py-1 text-gray-700 hover:bg-gray-200 transition active:bg-gray-300">
-                            <i class="bi bi-dash-lg"></i>
+                    <form method="POST" action="{% url 'cart:update_cart_item' cart_item.id %}" class="flex items-center">
+                        {% csrf_token %}
+                        <div class="flex items-center bg-gray-50 border border-gray-300 rounded-md overflow-hidden">
+                            <button type="button"
+                                onclick="decrementCartQuantity({{ cart_item.id }})"
+                                class="px-3 py-1 text-gray-700 hover:bg-gray-200 transition active:bg-gray-300">
+                                <i class="bi bi-dash-lg"></i>
+                            </button>
+                            <input type="text"
+                                id="quantity-{{ cart_item.id }}"
+                                name="quantity"
+                                value="{{ cart_item.quantity }}"
+                                min="1"
+                                max="{{ cart_item.product.stock }}"
+                                class="w-12 text-center border-x border-gray-300 bg-white text-sm focus:outline-none focus:ring-0"
+                                readonly />
+                            <button type="button"
+                                onclick="incrementCartQuantity({{ cart_item.id }}, {{ cart_item.product.stock }})"
+                                class="px-3 py-1 text-gray-700 hover:bg-gray-200 transition active:bg-gray-300">
+                                <i class="bi bi-plus-lg"></i>
+                            </button>
+                        </div>
+                        <input type="hidden" id="form-quantity-{{ cart_item.id }}" name="quantity" value="{{ cart_item.quantity }}">
+                    </form>
+                    <p class="font-semibold text-gray-700 w-24 text-right" id="item-total-{{ cart_item.id }}">
+                        ₱{{ cart_item.line_total|floatformat:2 }}
+                    </p>
+                    <form method="POST" action="{% url 'cart:remove_from_cart' cart_item.id %}" class="inline">
+                        {% csrf_token %}
+                        <button type="submit" class="text-red-500 hover:text-red-600 transition" onclick="return confirm('Remove {{ cart_item.product.name }} from cart?')">
+                            <i class="bi bi-trash-fill text-lg"></i>
                         </button>
-                        <input type="text"
-                            value="2"
-                            class="w-10 text-center border-x border-gray-300 bg-white text-sm focus:outline-none focus:ring-0"
-                            readonly />
-                        <button class="px-3 py-1 text-gray-700 hover:bg-gray-200 transition active:bg-gray-300">
-                            <i class="bi bi-plus-lg"></i>
-                        </button>
-                    </div>
-                    <p class="font-semibold text-gray-700 w-20 text-right">₱170.00</p>
-                    <button class="text-red-500 hover:text-red-600 transition">
-                        <i class="bi bi-trash-fill text-lg"></i>
-                    </button>
+                    </form>
                 </div>
             </div>
+            {% endfor %}
 
             <!-- Order Summary -->
             <div class="bg-white rounded-lg shadow-sm p-4 w-full">
                 <h2 class="font-semibold text-gray-800 mb-3">Order Summary</h2>
                 <div class="flex justify-between text-sm text-gray-600 mb-2">
                     <span>Subtotal</span>
-                    <span>₱170.00</span>
+                    <span id="cart-subtotal">₱{{ cart.subtotal_amount|floatformat:2 }}</span>
                 </div>
                 <hr class="my-2">
                 <div class="flex justify-between font-semibold text-gray-800 mb-4">
                     <span>Total</span>
-                    <span>₱170.00</span>
+                    <span id="cart-total">₱{{ cart.subtotal_amount|floatformat:2 }}</span>
                 </div>
-                <button
-                    class="w-full bg-[#7b3b3a] hover:bg-[#581717] text-white py-2 rounded-md transition font-medium shadow-sm">
+                <a href="{% url 'orders:checkout' %}"
+                    class="block w-full bg-[#7b3b3a] hover:bg-[#581717] text-white py-2 rounded-md transition font-medium shadow-sm text-center">
                     Proceed to Checkout
-                </button>
+                </a>
             </div>
+            {% else %}
+            <!-- Empty Cart -->
+            <div class="bg-white rounded-lg shadow-sm p-8 text-center">
+                <i class="bi bi-cart-x text-6xl text-gray-300 mb-4"></i>
+                <p class="text-gray-500 text-lg mb-2">Your cart is empty</p>
+                <p class="text-gray-400 text-sm mb-4">Add items from the Materials Catalog to get started!</p>
+                <a href="{% url 'catalog:catalog' %}"
+                    class="inline-block bg-[#7b3b3a] hover:bg-[#581717] text-white px-6 py-2 rounded-md transition font-medium">
+                    Browse Catalog
+                </a>
+            </div>
+            {% endif %}
         </main>
     </div>
+
+    <script>
+        // Cart quantity functions
+        function incrementCartQuantity(cartItemId, maxStock) {
+            const quantityInput = document.getElementById('quantity-' + cartItemId);
+            const formQuantityInput = document.getElementById('form-quantity-' + cartItemId);
+            let currentQuantity = parseInt(quantityInput.value) || 1;
+            
+            if (currentQuantity < maxStock) {
+                currentQuantity++;
+                quantityInput.value = currentQuantity;
+                formQuantityInput.value = currentQuantity;
+                // Auto-submit form to update cart
+                updateCartItem(cartItemId);
+            }
+        }
+
+        function decrementCartQuantity(cartItemId) {
+            const quantityInput = document.getElementById('quantity-' + cartItemId);
+            const formQuantityInput = document.getElementById('form-quantity-' + cartItemId);
+            let currentQuantity = parseInt(quantityInput.value) || 1;
+            
+            if (currentQuantity > 1) {
+                currentQuantity--;
+                quantityInput.value = currentQuantity;
+                formQuantityInput.value = currentQuantity;
+                // Auto-submit form to update cart
+                updateCartItem(cartItemId);
+            }
+        }
+
+        function updateCartItem(cartItemId) {
+            const form = document.getElementById('form-quantity-' + cartItemId).closest('form');
+            if (form) {
+                form.submit();
+            }
+        }
+
+        // Auto-hide messages after 5 seconds
+        document.addEventListener('DOMContentLoaded', function() {
+            const messages = document.querySelectorAll('[role="alert"]');
+            messages.forEach(function(message) {
+                setTimeout(function() {
+                    message.style.transition = 'opacity 0.5s';
+                    message.style.opacity = '0';
+                    setTimeout(function() {
+                        message.remove();
+                    }, 500);
+                }, 5000);
+            });
+        });
+    </script>
 
 </body>
 
