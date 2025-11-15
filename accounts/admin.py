@@ -13,3 +13,4 @@ class UserAdmin(admin.ModelAdmin):
 class ProfileAdmin(admin.ModelAdmin):
     list_display = ("user", "student_id", "contact_number")
     search_fields = ("user__username", "student_id")
+

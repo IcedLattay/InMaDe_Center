@@ -9,4 +9,5 @@ urlpatterns = [
     path("cart/", include("cart.urls", namespace="cart")),  # Cart app routes
     path("orders/", include("orders.urls", namespace="orders")),  # Orders app routes
     path("dashboard/", include("dashboard.urls", namespace="dashboard")),  # Dashboard app routes
+    
 ]
