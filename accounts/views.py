@@ -270,6 +270,23 @@ def forgot_password_page(request):
     
     return render(request, "accounts/forgot-password.html")
 
+def admin_login(request):
+    if request.method == "POST":
+        username = request.POST["username"]
+        password = request.POST["password"]
+
+        user = authenticate(request, username=username, password=password)
+
+        if user and user.is_staff:   # only staff can login
+            login(request, user)
+            return redirect("main:admin_dashboard")
+
+        return render(request, "staff/admin_login.html", {
+            "error": "Invalid admin credentials"
+        })
+
+    return render(request, "staff/admin_login.html")
+
 
 @login_required
 def profile_view(request):
@@ -296,3 +313,8 @@ def profile_view(request):
         'profile': profile,
     }
     return render(request, 'student/profile.html', context)
+
+
+def admin_dashboard(request):
+    return render(request, "staff/dashboard.html")
+    

@@ -1,13 +1,18 @@
-from django.shortcuts import render, redirect
-from django.contrib.auth import authenticate, login, logout, get_user_model
-User = get_user_model()
-from django.contrib import messages
-from django.http import HttpResponse
+from decimal import Decimal
 import re
-from django.utils.html import escape
-from django.core.exceptions import ValidationError
 import secrets
 import string
+
+from django.shortcuts import render, redirect, get_object_or_404
+from django.contrib.auth import authenticate, login, logout, get_user_model
+from django.contrib.auth.decorators import login_required
+from django.contrib import messages
+from django.core.exceptions import ValidationError
+from django.utils.html import escape
+from django.db.models import Sum, Q
+
+from orders.models import Order
+
 
 
 def sanitize_input(value):
@@ -231,15 +236,6 @@ def register_page(request):
 def hello_page(request):
     return HttpResponse("Hello, this is a test page!")
 
-import re
-from django.contrib import messages
-from django.shortcuts import render, redirect
-from django.utils.html import escape
-from django.core.exceptions import ValidationError
-from django.core.mail import send_mail
-from django.conf import settings
-import secrets
-import string
 
 def sanitize_input(value):
     """
@@ -396,3 +392,56 @@ def forgot_password_page(request):
             })
     
     return render(request, "forgot-password.html")
+
+def admin_dashboard(request):
+    return render(request, "staff/dashboard.html")
+
+@login_required
+def staff_orders(request):
+    if not request.user.is_staff:
+        return redirect('main:login')
+
+    search_query = request.GET.get('search', '').strip()
+    status_filter = request.GET.get('status', 'all').lower()
+
+    orders = Order.objects.all().order_by('-created_at')
+
+    if search_query:
+        # Filter by order ID (use order_number property)
+        orders = [o for o in orders if search_query in o.order_number]
+
+    if status_filter in ['pending', 'processed', 'claimed']:
+        orders = orders.filter(status=status_filter)
+
+    # KPIs
+    pending_orders = Order.objects.filter(status='pending').count()
+    processed_orders = Order.objects.filter(status='processed').count()
+    claimed_orders = Order.objects.filter(status='claimed').count()
+    total_revenue = sum([o.total_amount for o in Order.objects.filter(status='processed')], Decimal('0.00'))
+
+    context = {
+        'orders': orders,
+        'search_query': search_query,
+        'status_filter': status_filter,
+        'pending_orders': pending_orders,
+        'processed_orders': processed_orders,
+        'claimed_orders': claimed_orders,
+        'total_revenue': total_revenue,
+    }
+    return render(request, 'staff/order_management.html', context)
+
+@login_required
+def update_order_status(request, order_id):
+    if not request.user.is_staff:
+        return redirect('main:login')
+
+    order = get_object_or_404(Order, id=order_id)
+
+    # Status workflow: pending -> processed -> claimed
+    if order.status == 'pending':
+        order.status = 'processed'
+    elif order.status == 'processed':
+        order.status = 'claimed'
+
+    order.save()
+    return redirect('main:staff_orders')
