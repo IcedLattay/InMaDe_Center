@@ -98,10 +98,19 @@ def catalog_view(request):
             Q(name__icontains=search_query) | Q(description__icontains=search_query)
         )
     
+    # Get or create cart for badge display
+    from cart.models import Cart
+    cart, created = Cart.objects.get_or_create(
+        user=request.user,
+        is_active=True,
+        defaults={'is_active': True}
+    )
+    
     context = {
         'products': products,
         'categories': categories,
         'departments': departments,
         'user': request.user,
+        'cart': cart,
     }
     return render(request, 'student/catalog.html', context)

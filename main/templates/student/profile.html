@@ -61,9 +61,9 @@
                 <a href="{% url 'cart:cart' %}"
                     class="relative flex items-center px-4 py-2 rounded-md hover:bg-gray-100">
                     <i class="bi bi-cart3 mr-3"></i> Shopping Cart
-                    {% if profile and profile.cart_items_count %}
+                    {% if cart.total_items > 0 %}
                     <span class="absolute right-5 bg-red-500 text-white text-[11px] font-semibold px-2 py-0.5 rounded-md shadow-sm">
-                        {{ profile.cart_items_count }}
+                        {{ cart.total_items }}
                     </span>
                     {% endif %}
                 </a>

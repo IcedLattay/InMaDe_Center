@@ -293,6 +293,14 @@ def profile_view(request):
     """User profile view"""
     profile, created = Profile.objects.get_or_create(user=request.user)
     
+    # Get or create cart for badge display
+    from cart.models import Cart
+    cart, cart_created = Cart.objects.get_or_create(
+        user=request.user,
+        is_active=True,
+        defaults={'is_active': True}
+    )
+    
     if request.method == 'POST':
         # Check which form was submitted
         if 'change_password' in request.POST:
@@ -330,6 +338,7 @@ def profile_view(request):
     context = {
         'user': request.user,
         'profile': profile,
+        'cart': cart,
     }
     return render(request, 'student/profile.html', context)
 

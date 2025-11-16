@@ -2,6 +2,7 @@ from django.shortcuts import render, redirect
 from django.contrib.auth.decorators import login_required
 from orders.models import Order, OrderItem
 from django.db.models import Sum, F, DecimalField, ExpressionWrapper
+from cart.models import Cart
 
 
 
@@ -10,8 +11,37 @@ def student_dashboard(request):
     """Student dashboard view"""
     if request.user.is_staff:
         return redirect('dashboard:staff_dashboard')
+    
+    # Get or create cart for badge display
+    cart, created = Cart.objects.get_or_create(
+        user=request.user,
+        is_active=True,
+        defaults={'is_active': True}
+    )
+    
+    # Get user's orders statistics
+    user_orders = Order.objects.filter(user=request.user)
+    pending_orders = user_orders.filter(status='pending').count()
+    completed_orders = user_orders.filter(status__in=['claimed']).count()
+    
+    # Calculate total spent (only for claimed orders)
+    claimed_orders = user_orders.filter(status='claimed').prefetch_related('items')
+    total_spent = sum(
+        item.unit_price * item.quantity
+        for order in claimed_orders
+        for item in order.items.all()
+    )
+    
+    # Get recent activity (latest 5 orders)
+    recent_orders = user_orders.prefetch_related('items__product').order_by('-created_at')[:5]
+    
     return render(request, 'student/dashboard.html', {
-        'user': request.user
+        'user': request.user,
+        'cart': cart,
+        'pending_orders': pending_orders,
+        'completed_orders': completed_orders,
+        'total_spent': total_spent,
+        'recent_orders': recent_orders,
     })
 
 
