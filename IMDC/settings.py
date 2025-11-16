@@ -32,7 +32,8 @@ ALLOWED_HOSTS = [
     "10.15.0.165",
     "localhost",
     "127.0.0.1",
-    "idmc.kintoyyy.com"
+    "idmc.kintoyyy.com",
+    "csit327-g3-inmade-center.onrender.com"
 ]
 
 
