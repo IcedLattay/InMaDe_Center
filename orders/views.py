@@ -105,7 +105,7 @@ def staff_orders(request):
     # KPIs
     pending_orders = orders.filter(status='pending').count()
     processed_orders = orders.filter(status='processed').count()
-    claimed_orders = orders.filter(status='processed').count()
+    claimed_orders = orders.filter(status='claimed').count()
 
     # Total revenue
     total_revenue = OrderItem.objects.aggregate(
@@ -146,6 +146,8 @@ def staff_claim(request):
     order = None
     total_amount = 0
     error_message = None
+
+    # Get POST inputs if submitted
     order_ref_input = request.POST.get('order_id', '').strip() if request.method == 'POST' else ''
     receipt_ref_input = request.POST.get('receipt_ref', '').strip() if request.method == 'POST' else ''
 
@@ -160,7 +162,7 @@ def staff_claim(request):
                 else:
                     order = Order.objects.get(order_ref=order_ref_input)
 
-                # Calculate total amount dynamically
+                # Calculate total dynamically
                 total_amount = order.items.aggregate(
                     total=Sum(
                         ExpressionWrapper(F('unit_price') * F('quantity'), output_field=DecimalField())
@@ -170,8 +172,8 @@ def staff_claim(request):
             except Order.DoesNotExist:
                 error_message = "Invalid Order ID or Receipt Reference."
 
-    # Recent claimed orders (last 5 processed orders)
-    recent_claims = Order.objects.filter(status='processed').order_by('-updated_at')[:5]
+    # Recent claimed orders (last 5 accepted claims)
+    recent_claims = Order.objects.filter(status='claimed').order_by('-updated_at')[:5]
 
     context = {
         'order': order,
@@ -183,6 +185,7 @@ def staff_claim(request):
     }
 
     return render(request, 'staff/claim.html', context)
+
 
 @login_required
 @staff_required
