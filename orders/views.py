@@ -77,7 +77,15 @@ def checkout_view(request):
 def student_orders(request):
     """View for student's own orders"""
     orders = Order.objects.filter(user=request.user).prefetch_related('items__product').order_by('-created_at')
-    return render(request, 'student/order.html', {'orders': orders})
+    
+    # Get or create cart for badge display
+    cart, created = Cart.objects.get_or_create(
+        user=request.user,
+        is_active=True,
+        defaults={'is_active': True}
+    )
+    
+    return render(request, 'student/order.html', {'orders': orders, 'cart': cart})
 
 
 @login_required
