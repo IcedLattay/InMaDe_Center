@@ -294,25 +294,45 @@ def profile_view(request):
     profile, created = Profile.objects.get_or_create(user=request.user)
     
     if request.method == 'POST':
-        # Update profile information
-        profile.student_id = request.POST.get('student_id', '')
-        profile.contact_number = request.POST.get('contact_number', '')
-        profile.save()
+        # Check which form was submitted
+        if 'change_password' in request.POST:
+            # Password change form
+            current_password = request.POST.get('current_password', '')
+            new_password = request.POST.get('new_password', '')
+            confirm_password = request.POST.get('confirm_password', '')
+
+            if not request.user.check_password(current_password):
+                messages.error(request, "Current password is incorrect.")
+            elif new_password != confirm_password:
+                messages.error(request, "New passwords do not match.")
+            elif len(new_password) < 8:
+                messages.error(request, "New password must be at least 8 characters.")
+            else:
+                request.user.set_password(new_password)
+                request.user.save()
+                messages.success(request, "Password updated successfully!")
+        else:
+            # Profile update form
+            profile.student_id = request.POST.get('student_id', profile.student_id)
+            profile.contact_number = request.POST.get('contact_number', profile.contact_number)
+            profile.save()
+            
+            # Update user info
+            request.user.first_name = request.POST.get('first_name', request.user.first_name)
+            request.user.last_name = request.POST.get('last_name', request.user.last_name)
+            request.user.email = request.POST.get('email', request.user.email)
+            request.user.save()
+            
+            messages.success(request, 'Profile updated successfully!')
         
-        # Update user information
-        request.user.first_name = request.POST.get('first_name', '')
-        request.user.last_name = request.POST.get('last_name', '')
-        request.user.email = request.POST.get('email', '')
-        request.user.save()
-        
-        messages.success(request, 'Profile updated successfully!')
         return redirect('accounts:profile')
-    
+
     context = {
         'user': request.user,
         'profile': profile,
     }
     return render(request, 'student/profile.html', context)
+
 
 
 def admin_dashboard(request):
