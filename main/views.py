@@ -13,6 +13,8 @@ from django.db.models import Sum, Q
 
 from orders.models import Order
 
+User = get_user_model()
+
 
 
 def sanitize_input(value):
