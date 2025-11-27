@@ -41,21 +41,46 @@
 <div class="flex h-screen overflow-hidden">
 
     <!-- Sidebar -->
-    <aside class="w-64 bg-white shadow-md flex flex-col">
-        <nav class="flex-1 p-4 space-y-2 text-gray-700">
-            <a href="{% url 'dashboard:staff_dashboard' %}" class="flex items-center px-4 py-2 hover:bg-gray-100">
-                <i class="bi bi-speedometer2 mr-3"></i> Dashboard
-            </a>
-
-            <a href="{% url 'orders:staff_orders' %}" class="flex items-center px-4 py-2 bg-[#7b3b3a] text-white rounded-md">
-                <i class="bi bi-card-checklist mr-3"></i> Order Management
-            </a>
-
-            <a href="{% url 'orders:staff_claim' %}" class="flex items-center px-4 py-2 rounded-md hover:bg-gray-100">
-                <i class="bi bi-qr-code-scan mr-3"></i> Claim Verification
-            </a>
-        </nav>
-    </aside>
+        <aside class="w-64 bg-white shadow-md">
+            <nav class="p-4 space-y-2 text-gray-700">
+        
+                <a href="{% url 'dashboard:staff_dashboard' %}"
+                    class="flex items-center gap-3 px-4 py-2 rounded-md hover:bg-gray-100">
+                    <i class="bi bi-box"></i><span class="ml-2">Dashboard</span>
+                </a>
+        
+                <a href="{% url 'catalog:logs' %}"
+                    class="flex items-center gap-3 px-4 py-2 rounded-md hover:bg-gray-100">
+                    <i class="bi bi-journal-text"></i><span class="ml-2">Catalog Logs</span>
+                </a>
+        
+                <a href="{% url 'products:management' %}"
+                    class="flex items-center gap-3 px-4 py-2 rounded-md hover:bg-gray-100">
+                    <i class="bi bi-box-seam"></i><span class="ml-2">Product Management</span>
+                </a>
+        
+                <a href="{% url 'orders:staff_orders' %}"
+                    class="flex items-center gap-3 px-4 py-2 rounded-md bg-[#7b3b3a] text-white">
+                    <i class="bi bi-card-checklist"></i><span class="ml-2">Order Management</span>
+                </a>
+        
+                <a href="{% url 'orders:staff_claim' %}"
+                    class="flex items-center gap-3 px-4 py-2 rounded-md hover:bg-gray-100">
+                    <i class="bi bi-qr-code-scan"></i><span class="ml-2">Claim Verification</span>
+                </a>
+        
+                <a href="{% url 'claims:logs' %}"
+                    class="flex items-center gap-3 px-4 py-2 rounded-md hover:bg-gray-100">
+                    <i class="bi bi-file-earmark-text"></i><span class="ml-2">Claim Logs</span>
+                </a>
+        
+                <a href="{% url 'reports:overview' %}"
+                    class="flex items-center gap-3 px-4 py-2 rounded-md hover:bg-gray-100">
+                    <i class="bi bi-clipboard-data"></i><span class="ml-2">Reports</span>
+                </a>
+        
+            </nav>
+        </aside>
 
     <!-- Main Content -->
     <main class="flex-1 p-6 overflow-y-auto">
