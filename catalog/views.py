@@ -2,6 +2,8 @@ from django.shortcuts import render
 from django.contrib.auth.decorators import login_required
 from django.db.models import Q
 from django.utils.text import slugify
+from django.core.paginator import Paginator, EmptyPage, PageNotAnInteger
+from django.http import JsonResponse
 from .models import Product, Category, Department
 
 
@@ -98,6 +100,17 @@ def catalog_view(request):
             Q(name__icontains=search_query) | Q(description__icontains=search_query)
         )
     
+    # Pagination
+    paginator = Paginator(products, 12)  # 12 products per page
+    page = request.GET.get('page', 1)
+    
+    try:
+        products = paginator.page(page)
+    except PageNotAnInteger:
+        products = paginator.page(1)
+    except EmptyPage:
+        products = paginator.page(paginator.num_pages)
+    
     # Get or create cart for badge display
     from cart.models import Cart
     cart, created = Cart.objects.get_or_create(
@@ -112,5 +125,58 @@ def catalog_view(request):
         'departments': departments,
         'user': request.user,
         'cart': cart,
+        'paginator': paginator,
     }
     return render(request, 'student/catalog.html', context)
+
+
+@login_required
+def catalog_products_partial(request):
+    """AJAX endpoint for loading product grid with pagination"""
+    products = Product.objects.filter(is_active=True).select_related('category', 'department')
+    
+    # Filter by category if provided
+    category_slug = request.GET.get('category')
+    if category_slug:
+        products = products.filter(category__slug=category_slug)
+    
+    # Filter by department if provided
+    department_slug = request.GET.get('department')
+    if department_slug:
+        products = products.filter(department__slug=department_slug)
+    
+    # Search functionality - search in name and description
+    search_query = request.GET.get('search')
+    if search_query:
+        products = products.filter(
+            Q(name__icontains=search_query) | Q(description__icontains=search_query)
+        )
+    
+    # Pagination
+    paginator = Paginator(products, 12)  # 12 products per page
+    page = request.GET.get('page', 1)
+    
+    try:
+        products = paginator.page(page)
+    except PageNotAnInteger:
+        products = paginator.page(1)
+    except EmptyPage:
+        products = paginator.page(paginator.num_pages)
+    
+    # Get or create cart for badge display
+    from cart.models import Cart
+    cart, created = Cart.objects.get_or_create(
+        user=request.user,
+        is_active=True,
+        defaults={'is_active': True}
+    )
+    
+    context = {
+        'products': products,
+        'paginator': paginator,
+        'cart': cart,
+        'search_query': search_query or '',
+        'category_slug': category_slug or '',
+        'department_slug': department_slug or '',
+    }
+    return render(request, 'student/catalog_products.html', context)

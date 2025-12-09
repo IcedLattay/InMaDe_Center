@@ -1,0 +1,124 @@
+<!-- Product Grid -->
+{% if products %}
+<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6" id="products-grid">
+    {% for product in products %}
+    <!-- Product Card -->
+    <div class="bg-white rounded-lg shadow-sm hover:shadow-md transition p-4 flex flex-col">
+        <div class="aspect-square bg-gray-100 flex items-center justify-center rounded-md mb-4">
+            <i class="bi bi-cart text-4xl text-gray-300"></i>
+        </div>
+        <h2 class="font-semibold text-gray-800">{{ product.name }}</h2>
+        <p class="text-sm text-gray-500">{{ product.description|truncatewords:15|default:"No description available" }}</p>
+        <p class="text-sm text-gray-400 mt-1">{{ product.department.name }}</p>
+        <p class="text-[#7b3b3a] font-semibold mt-2">₱{{ product.price|floatformat:2 }}</p>
+        {% if product.stock > 0 %}
+        <p class="text-green-600 text-sm mt-1">{{ product.stock }} in stock</p>
+        {% else %}
+        <p class="text-red-600 text-sm mt-1">Out of stock</p>
+        {% endif %}
+
+        <!-- Quantity Controls -->
+        <div class="flex items-center justify-between mt-3">
+            <span class="text-sm text-gray-600">Quantity</span>
+            <div class="flex items-center bg-gray-50 border border-gray-300 rounded-md overflow-hidden">
+                <button type="button"
+                    onclick="decrementQuantity({{ product.id }})"
+                    class="px-3 py-1 text-gray-700 hover:bg-gray-200 transition active:bg-gray-300">
+                    <i class="bi bi-dash-lg"></i>
+                </button>
+                <input type="text"
+                    id="quantity-{{ product.id }}"
+                    name="quantity"
+                    value="1"
+                    min="1"
+                    max="{{ product.stock }}"
+                    class="w-10 text-center border-x border-gray-300 bg-white text-sm focus:outline-none focus:ring-0"
+                    readonly />
+                <button type="button"
+                    onclick="incrementQuantity({{ product.id }}, {{ product.stock }})"
+                    class="px-3 py-1 text-gray-700 hover:bg-gray-200 transition active:bg-gray-300">
+                    <i class="bi bi-plus-lg"></i>
+                </button>
+            </div>
+        </div>
+        <!-- Add to Cart -->
+        <form method="POST" action="{% url 'cart:add_to_cart' product.id %}" 
+              hx-post="{% url 'cart:add_to_cart' product.id %}"
+              hx-trigger="submit"
+              hx-swap="none"
+              hx-indicator="#loading-{{ product.id }}"
+              class="mt-4">
+            {% csrf_token %}
+            <input type="hidden" name="quantity" id="form-quantity-{{ product.id }}" value="1">
+            <button type="submit"
+                {% if product.stock == 0 %}disabled{% endif %}
+                class="w-full bg-[#7b3b3a] hover:bg-[#6a2d2c] active:bg-[#581717] disabled:opacity-50 disabled:cursor-not-allowed text-white font-semibold py-2.5 px-4 rounded-lg transition-colors duration-200 flex justify-center items-center">
+                <span class="btn-content flex items-center justify-center gap-2">
+                    <i class="bi bi-cart-plus"></i>
+                    <span>Add to Cart</span>
+                </span>
+                <span class="htmx-indicator flex items-center justify-center gap-2" id="loading-{{ product.id }}">
+                    <i class="bi bi-hourglass-split animate-spin"></i>
+                    <span>Adding...</span>
+                </span>
+            </button>
+        </form>
+    </div>
+    {% endfor %}
+</div>
+
+<!-- Pagination -->
+{% if products.has_other_pages %}
+<div class="mt-8 flex items-center justify-center gap-2" id="pagination">
+    {% if products.has_previous %}
+    <a hx-get="{% url 'catalog:products_partial' %}?page=1{% if search_query %}&search={{ search_query }}{% endif %}{% if category_slug %}&category={{ category_slug }}{% endif %}{% if department_slug %}&department={{ department_slug }}{% endif %}"
+        hx-target="#products-container"
+        hx-swap="innerHTML"
+        class="px-3 py-2 bg-white border border-gray-300 rounded-md text-gray-700 hover:bg-gray-50 transition cursor-pointer">
+        <i class="bi bi-chevron-double-left"></i>
+    </a>
+    <a hx-get="{% url 'catalog:products_partial' %}?page={{ products.previous_page_number }}{% if search_query %}&search={{ search_query }}{% endif %}{% if category_slug %}&category={{ category_slug }}{% endif %}{% if department_slug %}&department={{ department_slug }}{% endif %}"
+        hx-target="#products-container"
+        hx-swap="innerHTML"
+        class="px-3 py-2 bg-white border border-gray-300 rounded-md text-gray-700 hover:bg-gray-50 transition cursor-pointer">
+        <i class="bi bi-chevron-left"></i>
+    </a>
+    {% endif %}
+
+    <div class="flex items-center gap-1">
+        {% for num in products.paginator.page_range %}
+            {% if products.number == num %}
+            <span class="px-3 py-2 bg-[#7b3b3a] text-white rounded-md font-semibold">{{ num }}</span>
+            {% elif num > products.number|add:'-3' and num < products.number|add:'3' %}
+            <a hx-get="{% url 'catalog:products_partial' %}?page={{ num }}{% if search_query %}&search={{ search_query }}{% endif %}{% if category_slug %}&category={{ category_slug }}{% endif %}{% if department_slug %}&department={{ department_slug }}{% endif %}"
+                hx-target="#products-container"
+                hx-swap="innerHTML"
+                class="px-3 py-2 bg-white border border-gray-300 rounded-md text-gray-700 hover:bg-gray-50 transition cursor-pointer">
+                {{ num }}
+            </a>
+            {% endif %}
+        {% endfor %}
+    </div>
+
+    {% if products.has_next %}
+    <a hx-get="{% url 'catalog:products_partial' %}?page={{ products.next_page_number }}{% if search_query %}&search={{ search_query }}{% endif %}{% if category_slug %}&category={{ category_slug }}{% endif %}{% if department_slug %}&department={{ department_slug }}{% endif %}"
+        hx-target="#products-container"
+        hx-swap="innerHTML"
+        class="px-3 py-2 bg-white border border-gray-300 rounded-md text-gray-700 hover:bg-gray-50 transition cursor-pointer">
+        <i class="bi bi-chevron-right"></i>
+    </a>
+    <a hx-get="{% url 'catalog:products_partial' %}?page={{ products.paginator.num_pages }}{% if search_query %}&search={{ search_query }}{% endif %}{% if category_slug %}&category={{ category_slug }}{% endif %}{% if department_slug %}&department={{ department_slug }}{% endif %}"
+        hx-target="#products-container"
+        hx-swap="innerHTML"
+        class="px-3 py-2 bg-white border border-gray-300 rounded-md text-gray-700 hover:bg-gray-50 transition cursor-pointer">
+        <i class="bi bi-chevron-double-right"></i>
+    </a>
+    {% endif %}
+</div>
+{% endif %}
+{% else %}
+<div class="bg-white rounded-lg shadow-sm p-8 text-center">
+    <p class="text-gray-500 text-lg">No products found.</p>
+    <p class="text-gray-400 text-sm mt-2">Try adjusting your search or filters.</p>
+</div>
+{% endif %}

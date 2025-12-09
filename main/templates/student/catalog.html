@@ -322,17 +322,22 @@
                         name="search"
                         value="{{ request.GET.search|default:'' }}"
                         placeholder="Search products..."
-                        onkeypress="if(event.key === 'Enter') { event.preventDefault(); document.getElementById('search-form').submit(); }"
+                        hx-get="{% url 'catalog:products_partial' %}"
+                        hx-target="#products-container"
+                        hx-swap="innerHTML"
+                        hx-trigger="keyup changed delay:500ms"
+                        hx-include="input[name='category'], select[name='category'], select[name='department']"
                         class="w-full pl-10 pr-12 py-2 border border-gray-200 rounded-md focus:ring-1 focus:ring-[#7b3b3a] focus:outline-none" />
-                    <button type="submit" class="absolute right-2 p-1 text-gray-400 hover:text-[#7b3b3a]">
-                        <i class="bi bi-search text-lg"></i>
-                    </button>
                 </div>
 
                 <!-- Filters -->
                 <div class="flex flex-col sm:flex-row gap-3 md:gap-4">
                     <select name="category"
-                        onchange="this.form.submit()"
+                        hx-get="{% url 'catalog:products_partial' %}"
+                        hx-target="#products-container"
+                        hx-swap="innerHTML"
+                        hx-trigger="change"
+                        hx-include="input[name='search'], select[name='department']"
                         class="border border-gray-200 bg-white rounded-md py-2 px-3 text-gray-700 focus:ring-1 focus:ring-[#7b3b3a] focus:outline-none">
                         <option value="">All Categories</option>
                         {% for category in categories %}
@@ -342,7 +347,11 @@
                         {% endfor %}
                     </select>
                     <select name="department"
-                        onchange="this.form.submit()"
+                        hx-get="{% url 'catalog:products_partial' %}"
+                        hx-target="#products-container"
+                        hx-swap="innerHTML"
+                        hx-trigger="change"
+                        hx-include="input[name='search'], select[name='category']"
                         class="border border-gray-200 bg-white rounded-md py-2 px-3 text-gray-700 focus:ring-1 focus:ring-[#7b3b3a] focus:outline-none">
                         <option value="">All Departments</option>
                         {% for department in departments %}
@@ -383,76 +392,10 @@
                 {% endif %}
             </div>
 
-            <!-- Product Grid -->
-            {% if products %}
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-                {% for product in products %}
-                <!-- Product Card -->
-                <div class="bg-white rounded-lg shadow-sm hover:shadow-md transition p-4 flex flex-col">
-                    <div class="aspect-square bg-gray-100 flex items-center justify-center rounded-md mb-4">
-                        <i class="bi bi-cart text-4xl text-gray-300"></i>
-                    </div>
-                    <h2 class="font-semibold text-gray-800">{{ product.name }}</h2>
-                    <p class="text-sm text-gray-500">{{ product.description|truncatewords:15|default:"No description available" }}</p>
-                    <p class="text-sm text-gray-400 mt-1">{{ product.department.name }}</p>
-                    <p class="text-[#7b3b3a] font-semibold mt-2">₱{{ product.price|floatformat:2 }}</p>
-                    {% if product.stock > 0 %}
-                    <p class="text-green-600 text-sm mt-1">{{ product.stock }} in stock</p>
-                    {% else %}
-                    <p class="text-red-600 text-sm mt-1">Out of stock</p>
-                    {% endif %}
-
-                    <!-- Quantity Controls -->
-                    <div class="flex items-center justify-between mt-3">
-                        <span class="text-sm text-gray-600">Quantity</span>
-                        <div class="flex items-center bg-gray-50 border border-gray-300 rounded-md overflow-hidden">
-                            <button type="button"
-                                onclick="decrementQuantity({{ product.id }})"
-                                class="px-3 py-1 text-gray-700 hover:bg-gray-200 transition active:bg-gray-300">
-                                <i class="bi bi-dash-lg"></i>
-                            </button>
-                            <input type="text"
-                                id="quantity-{{ product.id }}"
-                                name="quantity"
-                                value="1"
-                                min="1"
-                                max="{{ product.stock }}"
-                                class="w-10 text-center border-x border-gray-300 bg-white text-sm focus:outline-none focus:ring-0"
-                                readonly />
-                            <button type="button"
-                                onclick="incrementQuantity({{ product.id }}, {{ product.stock }})"
-                                class="px-3 py-1 text-gray-700 hover:bg-gray-200 transition active:bg-gray-300">
-                                <i class="bi bi-plus-lg"></i>
-                            </button>
-                        </div>
-                    </div>
-                    <!-- Add to Cart -->
-                    <form method="POST" action="{% url 'cart:add_to_cart' product.id %}" 
-                          hx-post="{% url 'cart:add_to_cart' product.id %}"
-                          hx-trigger="submit"
-                          hx-swap="none"
-                          hx-indicator="#loading-{{ product.id }}"
-                          class="mt-4">
-                        {% csrf_token %}
-                        <input type="hidden" name="quantity" id="form-quantity-{{ product.id }}" value="1">
-                        <button type="submit"
-                            {% if product.stock == 0 %}disabled{% endif %}
-                            class="w-full bg-[#7b3b3a] hover:bg-[#6a2d2c] active:bg-[#581717] disabled:opacity-50 disabled:cursor-not-allowed text-white font-semibold py-2.5 px-4 rounded-lg transition-colors duration-200 flex justify-center items-center">
-                            <span class="btn-content flex items-center justify-center gap-2">
-                                <i class="bi bi-cart-plus"></i>
-                                <span>Add to Cart</span>
-                            </span>
-                        </button>
-                    </form>
-                </div>
-                {% endfor %}
+            <!-- Product Container -->
+            <div id="products-container">
+                {% include 'student/catalog_products.html' %}
             </div>
-            {% else %}
-            <div class="bg-white rounded-lg shadow-sm p-8 text-center">
-                <p class="text-gray-500 text-lg">No products found.</p>
-                <p class="text-gray-400 text-sm mt-2">Try adjusting your search or filters.</p>
-            </div>
-            {% endif %}
         </main>
     </div>
 
