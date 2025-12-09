@@ -64,12 +64,15 @@ def add_to_cart(request, product_id):
             return redirect('catalog:catalog')
         cart_item.quantity = new_quantity
         cart_item.save()
-        messages.success(request, f'Updated quantity for {product.name} to {cart_item.quantity}')
+        messages.success(request, f'Updated {product.name} quantity to {cart_item.quantity} in cart')
     else:
-        messages.success(request, f'{product.name} ({quantity}) added to cart')
+        messages.success(request, f'{product.name} ({quantity}) added to cart successfully!')
     
-    # Redirect to cart page to show the added item
-    return redirect('cart:cart')
+    # Redirect back to the page where the user added the item
+    referer = request.META.get('HTTP_REFERER', '')
+    if referer:
+        return redirect(referer)
+    return redirect('catalog:catalog')
 
 
 @login_required

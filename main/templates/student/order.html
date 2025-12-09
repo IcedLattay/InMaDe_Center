@@ -285,16 +285,28 @@
         <main class="flex-1 p-6 overflow-y-auto">
             <h1 class="text-xl font-semibold mb-4">Order History</h1>
 
-            <!-- Messages -->
-            {% if messages %}
-            <div class="mb-6">
+            <!-- Toast Container -->
+            <div id="toast-container" class="fixed top-20 right-4 z-50 space-y-2">
+                {% if messages %}
                 {% for message in messages %}
-                <div class="{% if message.tags == 'error' %}bg-red-100 border border-red-400 text-red-700{% elif message.tags == 'warning' %}bg-yellow-100 border border-yellow-400 text-yellow-700{% else %}bg-green-100 border border-green-400 text-green-700{% endif %} px-4 py-3 rounded relative mb-2" role="alert">
-                    <span class="block sm:inline">{{ message }}</span>
+                <div class="toast-message transform translate-x-0 opacity-100 transition-all duration-300 ease-in-out {% if message.tags == 'error' %}bg-red-500{% elif message.tags == 'warning' %}bg-yellow-500{% else %}bg-green-500{% endif %} text-white px-6 py-4 rounded-lg shadow-lg flex items-center space-x-3 min-w-[300px] max-w-md" role="alert">
+                    <div class="flex-shrink-0">
+                        {% if message.tags == 'error' %}
+                        <i class="bi bi-x-circle-fill text-2xl"></i>
+                        {% elif message.tags == 'warning' %}
+                        <i class="bi bi-exclamation-triangle-fill text-2xl"></i>
+                        {% else %}
+                        <i class="bi bi-check-circle-fill text-2xl"></i>
+                        {% endif %}
+                    </div>
+                    <span class="flex-1 font-medium">{{ message }}</span>
+                    <button onclick="this.parentElement.remove()" class="flex-shrink-0 hover:bg-white/20 rounded p-1 transition">
+                        <i class="bi bi-x-lg"></i>
+                    </button>
                 </div>
                 {% endfor %}
+                {% endif %}
             </div>
-            {% endif %}
 
             {% if orders %}
             <!-- Order Cards -->
@@ -488,6 +500,27 @@
         </main>
     </div>
 
+    <script>
+        // Auto-hide toast messages with smooth animation
+        document.addEventListener('DOMContentLoaded', function() {
+            const toasts = document.querySelectorAll('.toast-message');
+            toasts.forEach(function(toast) {
+                // Slide in animation
+                setTimeout(() => {
+                    toast.classList.add('animate-slide-in');
+                }, 100);
+                
+                // Auto-hide after 4 seconds
+                setTimeout(function() {
+                    toast.style.transform = 'translateX(400px)';
+                    toast.style.opacity = '0';
+                    setTimeout(function() {
+                        toast.remove();
+                    }, 300);
+                }, 4000);
+            });
+        });
+    </script>
 
 </body>
 
