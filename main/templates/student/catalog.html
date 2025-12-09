@@ -313,20 +313,22 @@
             <h1 class="text-xl font-semibold mb-4">Materials Catalog</h1>
 
             <!-- Search + Filters -->
-            <form method="GET" action="{% url 'catalog:catalog' %}" id="search-form"
+            <form id="search-form"
                 class="bg-white rounded-lg shadow-sm px-4 py-3 flex flex-col md:flex-row md:items-center md:justify-between gap-3 mb-6">
                 <!-- Search -->
                 <div class="relative w-full md:w-1/2 flex items-center">
                     <i class="bi bi-search absolute left-3 text-gray-400"></i>
                     <input type="text"
+                        id="search-input"
                         name="search"
                         value="{{ request.GET.search|default:'' }}"
                         placeholder="Search products..."
                         hx-get="{% url 'catalog:products_partial' %}"
                         hx-target="#products-container"
                         hx-swap="innerHTML"
-                        hx-trigger="keyup changed delay:500ms"
-                        hx-include="input[name='category'], select[name='category'], select[name='department']"
+                        hx-trigger="keyup changed delay:500ms, search"
+                        hx-include="#search-form"
+                        autocomplete="off"
                         class="w-full pl-10 pr-12 py-2 border border-gray-200 rounded-md focus:ring-1 focus:ring-[#7b3b3a] focus:outline-none" />
                 </div>
 
@@ -337,7 +339,7 @@
                         hx-target="#products-container"
                         hx-swap="innerHTML"
                         hx-trigger="change"
-                        hx-include="input[name='search'], select[name='department']"
+                        hx-include="#search-form"
                         class="border border-gray-200 bg-white rounded-md py-2 px-3 text-gray-700 focus:ring-1 focus:ring-[#7b3b3a] focus:outline-none">
                         <option value="">All Categories</option>
                         {% for category in categories %}
@@ -351,7 +353,7 @@
                         hx-target="#products-container"
                         hx-swap="innerHTML"
                         hx-trigger="change"
-                        hx-include="input[name='search'], select[name='category']"
+                        hx-include="#search-form"
                         class="border border-gray-200 bg-white rounded-md py-2 px-3 text-gray-700 focus:ring-1 focus:ring-[#7b3b3a] focus:outline-none">
                         <option value="">All Departments</option>
                         {% for department in departments %}
@@ -400,6 +402,19 @@
     </div>
 
     <script>
+        // Debug HTMX requests
+        document.addEventListener('htmx:beforeRequest', function(evt) {
+            console.log('HTMX Request:', {
+                verb: evt.detail.verb,
+                path: evt.detail.path,
+                xhr: evt.detail.xhr
+            });
+        });
+
+        document.addEventListener('htmx:afterRequest', function(evt) {
+            console.log('HTMX Response:', evt.detail.xhr.status);
+        });
+
         // Show toast notification
         function showToast(message, type = 'success') {
             const toastContainer = document.getElementById('toast-container');
@@ -555,6 +570,33 @@
                 formQuantityInput.value = currentQuantity;
             }
         }
+
+        // Handle pagination buttons with data-page attribute
+        document.addEventListener('DOMContentLoaded', function() {
+            // Intercept all pagination button clicks
+            document.addEventListener('click', function(e) {
+                const paginationBtn = e.target.closest('[data-page]');
+                if (paginationBtn && !paginationBtn.href) {
+                    e.preventDefault();
+                    
+                    const page = paginationBtn.getAttribute('data-page');
+                    const searchForm = document.querySelector('#search-form');
+                    const formData = new FormData(searchForm);
+                    
+                    // Build query string from form data
+                    let params = new URLSearchParams();
+                    for (let [key, value] of formData) {
+                        if (value) params.append(key, value);
+                    }
+                    params.append('page', page);
+                    
+                    const url = `{% url "catalog:products_partial" %}?${params.toString()}`;
+                    
+                    // Make the HTMX request
+                    htmx.ajax('GET', url, '#products-container');
+                }
+            });
+        });
     </script>
 
 </body>

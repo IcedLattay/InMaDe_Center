@@ -146,11 +146,13 @@ def catalog_products_partial(request):
         products = products.filter(department__slug=department_slug)
     
     # Search functionality - search in name and description
-    search_query = request.GET.get('search')
+    search_query = request.GET.get('search', '').strip()
+    print(f"DEBUG: search_query = '{search_query}'")  # Debug log
     if search_query:
         products = products.filter(
             Q(name__icontains=search_query) | Q(description__icontains=search_query)
         )
+        print(f"DEBUG: After search filter, products count = {products.count()}")  # Debug log
     
     # Pagination
     paginator = Paginator(products, 12)  # 12 products per page
