@@ -111,7 +111,6 @@
                 <option value="all" {% if payment_filter == 'all' %}selected{% endif %}>All Methods</option>
                 <option value="gcash" {% if payment_filter == 'gcash' %}selected{% endif %}>GCash</option>
                 <option value="paymaya" {% if payment_filter == 'paymaya' %}selected{% endif %}>PayMaya</option>
-                <option value="card" {% if payment_filter == 'card' %}selected{% endif %}>Credit/Debit Card</option>
                 <option value="onsite" {% if payment_filter == 'onsite' %}selected{% endif %}>Pay Onsite</option>
             </select>
         </div>
@@ -376,8 +375,49 @@ function viewOrderDetails(orderRef) {
                         <div class="space-y-1 text-sm">
                             <p class="text-gray-800"><i class="bi bi-wallet2 mr-2 text-gray-500"></i>${data.payment_method}</p>
                             <p class="text-gray-600"><i class="bi bi-hash mr-2 text-gray-500"></i>Transaction: ${data.transaction_id}</p>
+                            ${data.payment_verified ? `
+                                <p class="text-green-600 flex items-center gap-2 mt-2">
+                                    <i class="bi bi-check-circle-fill"></i>
+                                    Payment Verified ${data.verified_by ? 'by ' + data.verified_by : ''}
+                                </p>
+                            ` : data.payment_method_value === 'gcash' && data.payment_receipt_url ? `
+                                <p class="text-yellow-600 flex items-center gap-2 mt-2">
+                                    <i class="bi bi-clock-history"></i>
+                                    Pending Verification
+                                </p>
+                            ` : ''}
                         </div>
                     </div>
+
+                    <!-- Payment Receipt (for GCash) -->
+                    ${data.payment_method_value === 'gcash' && data.payment_receipt_url ? `
+                    <div class="bg-gray-50 rounded-lg p-4">
+                        <h5 class="text-sm font-semibold text-gray-700 mb-2">Payment Receipt</h5>
+                        <div class="space-y-3">
+                            <img src="${data.payment_receipt_url}" alt="Payment Receipt" class="max-w-full rounded-md border border-gray-300 cursor-pointer" onclick="window.open('${data.payment_receipt_url}', '_blank')" />
+                            <p class="text-xs text-gray-500 text-center">Click to view full size</p>
+                            
+                            ${!data.payment_verified && data.status_value === 'pending' ? `
+                            <div class="flex gap-2 pt-2">
+                                <form method="post" action="/orders/staff/verify-payment/${data.order_ref}/" class="flex-1">
+                                    <input type="hidden" name="csrfmiddlewaretoken" value="${document.querySelector('[name=csrfmiddlewaretoken]').value}">
+                                    <input type="hidden" name="action" value="approve">
+                                    <button type="submit" class="w-full bg-green-500 hover:bg-green-600 text-white px-4 py-2 rounded-md text-sm font-medium flex items-center justify-center gap-2 transition">
+                                        <i class="bi bi-check-circle"></i> Approve Payment
+                                    </button>
+                                </form>
+                                <form method="post" action="/orders/staff/verify-payment/${data.order_ref}/" class="flex-1">
+                                    <input type="hidden" name="csrfmiddlewaretoken" value="${document.querySelector('[name=csrfmiddlewaretoken]').value}">
+                                    <input type="hidden" name="action" value="reject">
+                                    <button type="submit" onclick="return confirm('Are you sure you want to reject this payment? This will cancel the order.')" class="w-full bg-red-500 hover:bg-red-600 text-white px-4 py-2 rounded-md text-sm font-medium flex items-center justify-center gap-2 transition">
+                                        <i class="bi bi-x-circle"></i> Reject Payment
+                                    </button>
+                                </form>
+                            </div>
+                            ` : ''}
+                        </div>
+                    </div>
+                    ` : ''}
 
                     <!-- Order Items -->
                     <div>

@@ -28,17 +28,18 @@ def checkout_view(request):
     if request.method == 'POST':
         payment_method = request.POST.get('payment_method')
         mobile_number = request.POST.get('mobile_number', '').strip()
-        transaction_id = request.POST.get('transaction_id', '')
+        transaction_id = request.POST.get('transaction_id', '').strip()
+        payment_receipt = request.FILES.get('payment_receipt')
         
-        # Validate mobile number for e-wallet payments
-        e_wallet_methods = [Order.PaymentMethod.GCASH, Order.PaymentMethod.PAYMAYA]
-        if payment_method in e_wallet_methods:
+        # Validate GCash payment - require receipt and reference number
+        if payment_method == Order.PaymentMethod.GCASH:
             if not mobile_number:
-                messages.error(request, 'Mobile number is required for e-wallet payments')
+                messages.error(request, 'Mobile number is required for GCash payments')
                 return render(request, 'student/checkout.html', {
                     'cart': cart, 'cart_items': cart_items,
                     'payment_method': payment_method, 'mobile_number': mobile_number
                 })
+            
             mobile_pattern = r'^(09|\+639)\d{9}$'
             if not re.match(mobile_pattern, mobile_number.replace('-', '').replace(' ', '')):
                 messages.error(request, 'Please enter a valid Philippine mobile number.')
@@ -46,13 +47,76 @@ def checkout_view(request):
                     'cart': cart, 'cart_items': cart_items,
                     'payment_method': payment_method, 'mobile_number': mobile_number
                 })
+            
+            if not transaction_id:
+                messages.error(request, 'GCash reference number is required')
+                return render(request, 'student/checkout.html', {
+                    'cart': cart, 'cart_items': cart_items,
+                    'payment_method': payment_method, 'mobile_number': mobile_number
+                })
+            
+            if not payment_receipt:
+                messages.error(request, 'Please upload your GCash payment receipt')
+                return render(request, 'student/checkout.html', {
+                    'cart': cart, 'cart_items': cart_items,
+                    'payment_method': payment_method, 'mobile_number': mobile_number
+                })
+        
+        # Validate PayMaya payment - require mobile number, reference number, and receipt
+        elif payment_method == Order.PaymentMethod.PAYMAYA:
+            if not mobile_number:
+                messages.error(request, 'Mobile number is required for PayMaya payments')
+                return render(request, 'student/checkout.html', {
+                    'cart': cart, 'cart_items': cart_items,
+                    'payment_method': payment_method, 'mobile_number': mobile_number
+                })
+            
+            mobile_pattern = r'^(09|\+639)\d{9}$'
+            if not re.match(mobile_pattern, mobile_number.replace('-', '').replace(' ', '')):
+                messages.error(request, 'Please enter a valid Philippine mobile number.')
+                return render(request, 'student/checkout.html', {
+                    'cart': cart, 'cart_items': cart_items,
+                    'payment_method': payment_method, 'mobile_number': mobile_number
+                })
+            
+            if not transaction_id:
+                messages.error(request, 'PayMaya reference number is required')
+                return render(request, 'student/checkout.html', {
+                    'cart': cart, 'cart_items': cart_items,
+                    'payment_method': payment_method, 'mobile_number': mobile_number
+                })
+            
+            if not payment_receipt:
+                messages.error(request, 'Please upload your PayMaya payment receipt')
+                return render(request, 'student/checkout.html', {
+                    'cart': cart, 'cart_items': cart_items,
+                    'payment_method': payment_method, 'mobile_number': mobile_number
+                })
+        
+        # Validate Pay Onsite payment - require reference number and receipt
+        elif payment_method == Order.PaymentMethod.ONSITE:
+            if not transaction_id:
+                messages.error(request, 'Acknowledgement receipt number is required for Pay Onsite')
+                return render(request, 'student/checkout.html', {
+                    'cart': cart, 'cart_items': cart_items,
+                    'payment_method': payment_method
+                })
+            
+            if not payment_receipt:
+                messages.error(request, 'Please upload your acknowledgement receipt for verification')
+                return render(request, 'student/checkout.html', {
+                    'cart': cart, 'cart_items': cart_items,
+                    'payment_method': payment_method
+                })
         
         # Create order
         order = Order.objects.create(
             user=request.user,
             payment_method=payment_method,
             transaction_id=transaction_id or mobile_number,
-            status=Order.Status.PENDING
+            status=Order.Status.PENDING,
+            payment_receipt=payment_receipt,
+            payment_verified=False
         )
         
         # Create order items
@@ -68,7 +132,11 @@ def checkout_view(request):
         cart.is_active = False
         cart.save()
         
-        messages.success(request, 'Order placed successfully!')
+        if payment_method == Order.PaymentMethod.GCASH:
+            messages.success(request, 'Order placed! Your payment is pending verification by staff.')
+        else:
+            messages.success(request, 'Order placed successfully!')
+        
         return redirect('orders:student_orders')
     
     return render(request, 'student/checkout.html', {
@@ -131,7 +199,7 @@ def staff_orders(request):
         orders = orders.filter(created_at__gte=datetime.now() - timedelta(days=30))
 
     # Filter by payment method
-    if payment_filter in ['gcash', 'paymaya', 'card', 'onsite']:
+    if payment_filter in ['gcash', 'paymaya', 'onsite']:
         orders = orders.filter(payment_method=payment_filter)
 
     # Statistics (from all orders, not filtered)
@@ -254,12 +322,16 @@ def order_details(request, order_ref):
         'status': order.get_status_display(),
         'status_value': order.status,
         'payment_method': order.get_payment_method_display(),
+        'payment_method_value': order.payment_method,
         'transaction_id': order.transaction_id or 'N/A',
         'created_at': order.created_at.strftime('%B %d, %Y, %I:%M %p'),
         'total_amount': float(order.total_amount),
         'customer_name': f'{order.user.first_name} {order.user.last_name}',
         'customer_email': order.user.email,
-        'items': items_data
+        'items': items_data,
+        'payment_verified': order.payment_verified,
+        'payment_receipt_url': order.payment_receipt.url if order.payment_receipt else None,
+        'verified_by': order.verified_by.email if order.verified_by else None,
     }
     
     return JsonResponse(data)
@@ -331,4 +403,52 @@ def reject_claim(request, order_ref):
     order.status = 'processed'
     order.save()
     messages.warning(request, f"Order {order.order_ref} claim has been rejected.")
+    return redirect('orders:staff_orders')
+
+
+@login_required
+@staff_required
+def verify_payment(request, order_ref):
+    """Verify payment receipt and approve/reject"""
+    if request.method != 'POST':
+        return redirect('orders:staff_orders')
+    
+    order = get_object_or_404(Order, order_ref=order_ref)
+    action = request.POST.get('action')  # 'approve' or 'reject'
+    
+    if action == 'approve':
+        order.payment_verified = True
+        order.verified_by = request.user
+        order.status = Order.Status.PROCESSING
+        order.save()
+        
+        # Log payment verification
+        CatalogLog.objects.create(
+            product_name=f'Order {order.order_ref}',
+            action='edited',
+            staff_user=request.user,
+            details=json.dumps({
+                'changes': [f'Payment verified and approved by {request.user.email}']
+            })
+        )
+        
+        messages.success(request, f'Payment for order {order.order_ref} has been verified and approved')
+    
+    elif action == 'reject':
+        order.payment_verified = False
+        order.status = Order.Status.CANCELLED
+        order.save()
+        
+        # Log payment rejection
+        CatalogLog.objects.create(
+            product_name=f'Order {order.order_ref}',
+            action='edited',
+            staff_user=request.user,
+            details=json.dumps({
+                'changes': [f'Payment rejected by {request.user.email}']
+            })
+        )
+        
+        messages.warning(request, f'Payment for order {order.order_ref} has been rejected')
+    
     return redirect('orders:staff_orders')

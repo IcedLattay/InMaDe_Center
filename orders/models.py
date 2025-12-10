@@ -14,8 +14,7 @@ class Order(TimestampedModel):
     class PaymentMethod(models.TextChoices):
         GCASH = "gcash", "GCash"
         PAYMAYA = "paymaya", "PayMaya"
-        CARD = "card", "Credit/Debit Card"
-        ONSITE = "onsite", "Pay Onsite"
+        ONSITE = "onsite", "Pay Onsite (Accounting Office)"
 
     user = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="orders"
@@ -28,6 +27,11 @@ class Order(TimestampedModel):
     )
     transaction_id = models.CharField(max_length=64, blank=True)
     order_ref = models.CharField(max_length=20, unique=True, blank=True)
+    payment_receipt = models.ImageField(upload_to='payment_receipts/', blank=True, null=True)
+    payment_verified = models.BooleanField(default=False)
+    verified_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="verified_orders"
+    )
 
     def __str__(self) -> str:
         return f"Order {self.order_ref} - {self.get_status_display()}"
