@@ -128,6 +128,10 @@
         <a href="{% url 'orders:staff_orders' %}" class="inline-flex items-center px-4 py-2.5 border border-gray-300 rounded-md text-sm text-gray-700 font-medium hover:bg-gray-50 transition">
             <i class="bi bi-arrow-counterclockwise mr-1.5"></i>Clear Filters
         </a>
+        <a href="{% url 'orders:export_orders_csv' %}?search={{ search_query }}&status={{ status_filter }}&date={{ date_filter }}&payment={{ payment_filter }}" 
+           class="inline-flex items-center px-6 py-2.5 bg-green-600 hover:bg-green-700 text-white rounded-md text-sm font-bold transition shadow-sm">
+            <i class="bi bi-download mr-1.5"></i>Export to CSV
+        </a>
         <button type="submit" class="inline-flex items-center px-6 py-2.5 bg-[#7b3b3a] hover:bg-[#69302f] text-white rounded-md text-sm font-bold transition shadow-sm">
             <i class="bi bi-funnel mr-1.5"></i>Apply Filters
         </button>
@@ -210,10 +214,12 @@
                             
                             {% if order.status != 'cancelled' and order.status != 'processed' %}
                             <div class="relative status-dropdown-container">
-                                <button onclick="toggleStatusDropdown(event, '{{ order.order_ref }}')" 
-                                    class="inline-flex items-center justify-center w-8 h-8 rounded-md text-green-600 hover:bg-green-50 transition" title="Update Status">
+                                <button {% if not order.payment_verified %}disabled{% else %}onclick="toggleStatusDropdown(event, '{{ order.order_ref }}')"{% endif %}
+                                    class="inline-flex items-center justify-center w-8 h-8 rounded-md {% if order.payment_verified %}text-green-600 hover:bg-green-50{% else %}text-gray-400 cursor-not-allowed{% endif %} transition" 
+                                    title="{% if order.payment_verified %}Update Status{% else %}Payment must be verified first{% endif %}">
                                     <i class="bi bi-arrow-right-circle text-lg"></i>
                                 </button>
+                                {% if order.payment_verified %}
                                 <div id="status-dropdown-{{ order.order_ref }}" 
                                     class="absolute right-0 mt-2 w-48 bg-white rounded-md shadow-lg border border-gray-200 hidden z-50">
                                     <form method="post" action="{% url 'orders:update_order_status' order.order_ref %}">
@@ -231,6 +237,7 @@
                                         {% endif %}
                                     </form>
                                 </div>
+                                {% endif %}
                             </div>
                             {% endif %}
 
@@ -240,7 +247,7 @@
                                 <i class="bi bi-x-circle text-lg"></i>
                             </button>
                             <form id="cancel-form-{{ order.order_ref }}" method="post" 
-                                action="{% url 'orders:cancel_order' order.order_ref }}" class="hidden">
+                                action="{% url 'orders:cancel_order' order.order_ref %}" class="hidden">
                                 {% csrf_token %}
                             </form>
                             {% endif %}

@@ -15,4 +15,5 @@ urlpatterns = [
     path('staff/claim/', views.staff_claim, name='staff_claim'),
     path('staff/claim/accept/<str:order_ref>/', views.accept_claim, name='accept_claim'),
     path('staff/claim/reject/<str:order_ref>/', views.reject_claim, name='reject_claim'),
+    path('staff/export-csv/', views.export_orders_csv, name='export_orders_csv'),
 ]

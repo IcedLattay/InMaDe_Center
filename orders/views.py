@@ -253,6 +253,11 @@ def update_order_status(request, order_ref):
         messages.error(request, 'Invalid status')
         return redirect('orders:staff_orders')
     
+    # Prevent processing if payment is not verified
+    if new_status in ['processing', 'processed'] and not order.payment_verified:
+        messages.error(request, f'Cannot process order {order.order_ref} - Payment must be verified first')
+        return redirect('orders:staff_orders')
+    
     old_status = order.get_status_display()
     order.status = new_status
     order.save()
@@ -510,3 +515,78 @@ def verify_payment(request, order_ref):
         messages.warning(request, f'Payment for order {order.order_ref} has been rejected')
     
     return redirect('orders:staff_orders')
+
+
+@login_required
+@staff_required
+def export_orders_csv(request):
+    """Export orders to CSV"""
+    import csv
+    from django.http import HttpResponse
+    
+    # Get filter parameters
+    search_query = request.GET.get('search', '').strip()
+    status_filter = request.GET.get('status', 'all')
+    date_filter = request.GET.get('date', 'all')
+    payment_filter = request.GET.get('payment', 'all')
+    
+    # Get orders queryset
+    orders = Order.objects.select_related('user').prefetch_related('items').all()
+    
+    # Apply filters
+    if search_query:
+        orders = orders.filter(
+            Q(order_ref__icontains=search_query) |
+            Q(user__first_name__icontains=search_query) |
+            Q(user__last_name__icontains=search_query) |
+            Q(user__email__icontains=search_query) |
+            Q(transaction_id__icontains=search_query)
+        )
+    
+    if status_filter != 'all':
+        orders = orders.filter(status=status_filter)
+    
+    if date_filter == 'today':
+        orders = orders.filter(created_at__date=datetime.now().date())
+    elif date_filter == 'week':
+        orders = orders.filter(created_at__gte=datetime.now() - timedelta(days=7))
+    elif date_filter == 'month':
+        orders = orders.filter(created_at__gte=datetime.now() - timedelta(days=30))
+    
+    if payment_filter != 'all':
+        orders = orders.filter(payment_method=payment_filter)
+    
+    # Create CSV response
+    response = HttpResponse(content_type='text/csv')
+    response['Content-Disposition'] = f'attachment; filename="orders_{datetime.now().strftime("%Y%m%d_%H%M%S")}.csv"'
+    
+    writer = csv.writer(response)
+    writer.writerow([
+        'Order ID',
+        'Customer Name',
+        'Email',
+        'Date',
+        'Items Count',
+        'Total Amount',
+        'Payment Method',
+        'Payment Verified',
+        'Status',
+        'Claimed'
+    ])
+    
+    for order in orders.order_by('-created_at'):
+        total = sum(item.unit_price * item.quantity for item in order.items.all())
+        writer.writerow([
+            order.order_ref,
+            f"{order.user.first_name} {order.user.last_name}".strip() or order.user.username,
+            order.user.email,
+            order.created_at.strftime('%Y-%m-%d %H:%M:%S'),
+            order.items.count(),
+            f"₱{total:.2f}",
+            order.get_payment_method_display(),
+            'Yes' if order.payment_verified else 'No',
+            order.get_status_display(),
+            'Yes' if order.is_claimed else 'No'
+        ])
+    
+    return response

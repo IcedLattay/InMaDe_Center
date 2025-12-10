@@ -9,14 +9,14 @@
 <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
     <!-- Pending Orders -->
     <div class="bg-white rounded-lg shadow-sm p-4 text-center">
-        <p class="text-sm text-gray-600 mb-1">Pending Orders</p>
+        <p class="text-sm text-gray-600 mb-1">Pending Verification</p>
         <p class="text-2xl font-semibold text-yellow-500">{{ pending_orders }}</p>
     </div>
 
-    <!-- Processed Orders -->
+    <!-- Processing Orders -->
     <div class="bg-white rounded-lg shadow-sm p-4 text-center">
-        <p class="text-sm text-gray-600 mb-1">Processed Orders</p>
-        <p class="text-2xl font-semibold text-blue-600">{{ processed_orders }}</p>
+        <p class="text-sm text-gray-600 mb-1">Ready to Claim</p>
+        <p class="text-2xl font-semibold text-teal-600">{{ processed_orders }}</p>
     </div>
 
     <!-- Claimed Orders -->
@@ -32,8 +32,35 @@
     </div>
 </div>
 
+<!-- Charts Row -->
+<div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+    <!-- Daily Revenue Chart -->
+    <div class="bg-white rounded-lg shadow-sm p-6">
+        <h2 class="text-lg font-semibold mb-4 text-gray-800">Daily Revenue (Last 7 Days)</h2>
+        <div style="height: 200px;">
+            <canvas id="dailyRevenueChart"></canvas>
+        </div>
+    </div>
+
+    <!-- Order Status Distribution -->
+    <div class="bg-white rounded-lg shadow-sm p-6">
+        <h2 class="text-lg font-semibold mb-4 text-gray-800">Order Status Distribution</h2>
+        <div style="height: 200px;">
+            <canvas id="statusChart"></canvas>
+        </div>
+    </div>
+</div>
+
+<!-- Monthly Revenue Chart -->
+<div class="bg-white rounded-lg shadow-sm p-6 mb-6">
+    <h2 class="text-lg font-semibold mb-4 text-gray-800">Monthly Revenue Trend</h2>
+    <div style="height: 180px;">
+        <canvas id="monthlyRevenueChart"></canvas>
+    </div>
+</div>
+
 <!-- Recent Orders -->
-<div class="bg-white rounded-lg shadow-sm p-6 mt-6">
+<div class="bg-white rounded-lg shadow-sm p-6">
     <h2 class="text-lg font-semibold mb-4 text-gray-800">Recent Orders</h2>
 
     {% if recent_orders %}
@@ -58,28 +85,35 @@
                     </td>
 
                     <td class="px-4 py-3">
-                        {{ order.user.get_full_name|default:order.user.username }}
+                        {{ order.user.first_name }} {{ order.user.last_name }}
+                        {% if not order.user.first_name %}
+                            {{ order.user.username }}
+                        {% endif %}
                     </td>
 
                     <td class="px-4 py-3">
-                        {{ order.created_at|date:"M d, Y H:i A" }}
+                        {{ order.created_at|date:"M d, Y g:i A" }}
                     </td>
 
                     <td class="px-4 py-3 capitalize">
-                        {{ order.payment_method }}
+                        {{ order.get_payment_method_display }}
                     </td>
 
                     <td class="px-4 py-3 font-semibold">
-                        ₱{{ order.total_amount|floatformat:2 }}
+                        ₱{{ order.total|floatformat:2 }}
                     </td>
 
                     <td class="px-4 py-3">
-                        {% if order.status == "pending" %}
-                        <span class="bg-yellow-100 text-yellow-700 px-3 py-1 rounded-full text-xs">Pending</span>
+                        {% if order.is_claimed %}
+                        <span class="bg-green-100 text-green-700 px-3 py-1 rounded-full text-xs font-medium">Claimed</span>
                         {% elif order.status == "processed" %}
-                        <span class="bg-blue-100 text-blue-700 px-3 py-1 rounded-full text-xs">Processed</span>
-                        {% else %}
-                        <span class="bg-green-100 text-green-700 px-3 py-1 rounded-full text-xs">Claimed</span>
+                        <span class="bg-teal-100 text-teal-700 px-3 py-1 rounded-full text-xs font-medium">Ready to Claim</span>
+                        {% elif order.status == "processing" %}
+                        <span class="bg-blue-100 text-blue-700 px-3 py-1 rounded-full text-xs font-medium">Processing</span>
+                        {% elif order.status == "pending" %}
+                        <span class="bg-yellow-100 text-yellow-700 px-3 py-1 rounded-full text-xs font-medium">Pending</span>
+                        {% elif order.status == "cancelled" %}
+                        <span class="bg-red-100 text-red-700 px-3 py-1 rounded-full text-xs font-medium">Cancelled</span>
                         {% endif %}
                     </td>
                 </tr>
@@ -91,4 +125,113 @@
     <p class="text-gray-500 text-sm">No recent orders.</p>
     {% endif %}
 </div>
+
+<!-- Chart.js -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script>
+    // Daily Revenue Chart
+    const dailyCtx = document.getElementById('dailyRevenueChart').getContext('2d');
+    new Chart(dailyCtx, {
+        type: 'line',
+        data: {
+            labels: {{ daily_labels|safe }},
+            datasets: [{
+                label: 'Revenue (₱)',
+                data: {{ daily_values|safe }},
+                borderColor: '#7b3b3a',
+                backgroundColor: 'rgba(123, 59, 58, 0.1)',
+                tension: 0.4,
+                fill: true
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    display: false
+                }
+            },
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    ticks: {
+                        callback: function(value) {
+                            return '₱' + value.toLocaleString();
+                        }
+                    }
+                }
+            }
+        }
+    });
+
+    // Monthly Revenue Chart
+    const monthlyCtx = document.getElementById('monthlyRevenueChart').getContext('2d');
+    new Chart(monthlyCtx, {
+        type: 'bar',
+        data: {
+            labels: {{ monthly_labels|safe }},
+            datasets: [{
+                label: 'Revenue (₱)',
+                data: {{ monthly_values|safe }},
+                backgroundColor: '#7b3b3a',
+                borderRadius: 5
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    display: false
+                }
+            },
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    ticks: {
+                        callback: function(value) {
+                            return '₱' + value.toLocaleString();
+                        }
+                    }
+                }
+            }
+        }
+    });
+
+    // Order Status Distribution Chart
+    const statusCtx = document.getElementById('statusChart').getContext('2d');
+    new Chart(statusCtx, {
+        type: 'doughnut',
+        data: {
+            labels: {{ status_labels|safe }},
+            datasets: [{
+                data: {{ status_values|safe }},
+                backgroundColor: [
+                    'rgba(234, 179, 8, 0.8)',   // Yellow - Pending
+                    'rgba(59, 130, 246, 0.8)',  // Blue - Processing
+                    'rgba(20, 184, 166, 0.8)',  // Teal - Ready to Claim
+                    'rgba(34, 197, 94, 0.8)'    // Green - Claimed
+                ],
+                borderWidth: 2,
+                borderColor: '#fff'
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    position: 'bottom',
+                    labels: {
+                        padding: 15,
+                        font: {
+                            size: 12
+                        }
+                    }
+                }
+            }
+        }
+    });
+</script>
 {% endblock %}
