@@ -290,7 +290,7 @@ def admin_login(request):
 
 @login_required
 def profile_view(request):
-    """User profile view"""
+    """User profile view with improved validation"""
     profile, created = Profile.objects.get_or_create(user=request.user)
     
     # Get or create cart for badge display
@@ -302,36 +302,68 @@ def profile_view(request):
     )
     
     if request.method == 'POST':
-        # Check which form was submitted
-        if 'change_password' in request.POST:
-            # Password change form
-            current_password = request.POST.get('current_password', '')
-            new_password = request.POST.get('new_password', '')
-            confirm_password = request.POST.get('confirm_password', '')
+        try:
+            # Check which form was submitted
+            if 'change_password' in request.POST:
+                # Password change form
+                current_password = request.POST.get('current_password', '').strip()
+                new_password = request.POST.get('new_password', '').strip()
+                confirm_password = request.POST.get('confirm_password', '').strip()
 
-            if not request.user.check_password(current_password):
-                messages.error(request, "Current password is incorrect.")
-            elif new_password != confirm_password:
-                messages.error(request, "New passwords do not match.")
-            elif len(new_password) < 8:
-                messages.error(request, "New password must be at least 8 characters.")
+                # Validate inputs
+                if not current_password:
+                    messages.error(request, "Current password is required.")
+                elif not new_password:
+                    messages.error(request, "New password is required.")
+                elif not confirm_password:
+                    messages.error(request, "Password confirmation is required.")
+                elif not request.user.check_password(current_password):
+                    messages.error(request, "Current password is incorrect.")
+                elif new_password != confirm_password:
+                    messages.error(request, "New passwords do not match.")
+                elif current_password == new_password:
+                    messages.error(request, "New password must be different from current password.")
+                else:
+                    try:
+                        validate_password(new_password)
+                    except ValidationError as e:
+                        messages.error(request, str(e))
+                    else:
+                        request.user.set_password(new_password)
+                        request.user.save()
+                        messages.success(request, "Password updated successfully!")
             else:
-                request.user.set_password(new_password)
-                request.user.save()
-                messages.success(request, "Password updated successfully!")
-        else:
-            # Profile update form
-            profile.student_id = request.POST.get('student_id', profile.student_id)
-            profile.contact_number = request.POST.get('contact_number', profile.contact_number)
-            profile.save()
-            
-            # Update user info
-            request.user.first_name = request.POST.get('first_name', request.user.first_name)
-            request.user.last_name = request.POST.get('last_name', request.user.last_name)
-            request.user.email = request.POST.get('email', request.user.email)
-            request.user.save()
-            
-            messages.success(request, 'Profile updated successfully!')
+                # Profile update form
+                first_name = request.POST.get('first_name', '').strip()
+                last_name = request.POST.get('last_name', '').strip()
+                email = request.POST.get('email', '').strip()
+                
+                # Sanitize inputs
+                first_name = sanitize_input(first_name)
+                last_name = sanitize_input(last_name)
+                email = sanitize_input(email)
+                
+                # Validate inputs
+                try:
+                    validate_name(first_name, "First name")
+                    validate_name(last_name, "Last name")
+                    validate_email(email)
+                except ValidationError as e:
+                    messages.error(request, str(e))
+                else:
+                    # Check if email is already in use by another user
+                    if User.objects.filter(email=email).exclude(pk=request.user.pk).exists():
+                        messages.error(request, "This email is already in use by another account.")
+                    else:
+                        # Update user info
+                        request.user.first_name = first_name
+                        request.user.last_name = last_name
+                        request.user.email = email
+                        request.user.save()
+                        
+                        messages.success(request, 'Profile updated successfully!')
+        except Exception as e:
+            messages.error(request, f"An unexpected error occurred: {str(e)}")
         
         return redirect('accounts:profile')
 

@@ -305,36 +305,48 @@
             <!-- Personal Information -->
             <div class="bg-white rounded-lg shadow-sm p-6 mb-6">
                 <h2 class="font-semibold text-gray-800 mb-4">Personal Information</h2>
-                <form method="POST" class="space-y-4">
+                <form method="POST" class="space-y-4" id="profileForm" novalidate>
                     {% csrf_token %}
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                         <div>
-                            <label class="block text-sm font-medium text-gray-700 mb-1">First Name</label>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">First Name <span class="text-red-500">*</span></label>
                             <input type="text" name="first_name" value="{{ user.first_name }}"
-                                class="w-full bg-gray-100 text-gray-800 rounded-md px-3 py-2 focus:outline-none focus:ring-1 focus:ring-[#7b3b3a]">
+                                class="w-full bg-gray-100 text-gray-800 rounded-md px-3 py-2 focus:outline-none focus:ring-1 focus:ring-[#7b3b3a]"
+                                required minlength="2" maxlength="30" pattern="[a-zA-Z\s\-']+"
+                                data-error="First name must be 2-30 characters, letters/spaces/hyphens/apostrophes only">
+                            <span class="error-text text-red-500 text-xs mt-1 hidden"></span>
                         </div>
                         <div>
-                            <label class="block text-sm font-medium text-gray-700 mb-1">Last Name</label>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Last Name <span class="text-red-500">*</span></label>
                             <input type="text" name="last_name" value="{{ user.last_name }}"
-                                class="w-full bg-gray-100 text-gray-800 rounded-md px-3 py-2 focus:outline-none focus:ring-1 focus:ring-[#7b3b3a]">
+                                class="w-full bg-gray-100 text-gray-800 rounded-md px-3 py-2 focus:outline-none focus:ring-1 focus:ring-[#7b3b3a]"
+                                required minlength="2" maxlength="30" pattern="[a-zA-Z\s\-']+"
+                                data-error="Last name must be 2-30 characters, letters/spaces/hyphens/apostrophes only">
+                            <span class="error-text text-red-500 text-xs mt-1 hidden"></span>
                         </div>
                     </div>
 
                     <div>
-                        <label class="block text-sm font-medium text-gray-700 mb-1">Student ID</label>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Student ID <span class="text-red-500">*</span></label>
                         <input type="text" name="student_id" value="{{ user.username }}"
-                            class="w-full bg-gray-100 text-gray-800 rounded-md px-3 py-2 focus:outline-none">
+                            class="w-full bg-gray-100 text-gray-800 rounded-md px-3 py-2 focus:outline-none"
+                            readonly disabled>
+                        <p class="text-xs text-gray-500 mt-1">Student ID cannot be changed</p>
                     </div>
 
                     <div>
-                        <label class="block text-sm font-medium text-gray-700 mb-1">Email</label>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Email <span class="text-red-500">*</span></label>
                         <input type="email" name="email" value="{{ user.email }}"
-                            class="w-full bg-gray-100 text-gray-800 rounded-md px-3 py-2 focus:outline-none">
+                            class="w-full bg-gray-100 text-gray-800 rounded-md px-3 py-2 focus:outline-none focus:ring-1 focus:ring-[#7b3b3a]"
+                            required maxlength="254"
+                            data-error="Please enter a valid email address">
+                        <span class="error-text text-red-500 text-xs mt-1 hidden"></span>
                     </div>
 
                     <div>
                         <button type="submit"
-                            class="bg-[#7b3b3a] hover:bg-[#581717] text-white px-4 py-2 rounded-md shadow-sm transition">
+                            class="bg-[#7b3b3a] hover:bg-[#581717] text-white px-4 py-2 rounded-md shadow-sm transition disabled:opacity-50 disabled:cursor-not-allowed"
+                            id="submitBtn">
                             Update Profile
                         </button>
                     </div>
@@ -344,31 +356,48 @@
             <!-- Change Password -->
             <div class="bg-white rounded-lg shadow-sm p-6">
                 <h2 class="font-semibold text-gray-800 mb-4">Change Password</h2>
-                <form method="POST" class="space-y-4">
+                <form method="POST" class="space-y-4" id="passwordForm" novalidate>
                     {% csrf_token %}
                     <input type="hidden" name="change_password" value="1">
 
                     <div>
-                        <label class="block text-sm font-medium text-gray-700 mb-1">Current Password</label>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Current Password <span class="text-red-500">*</span></label>
                         <input type="password" name="current_password"
-                            class="w-full bg-gray-100 text-gray-800 rounded-md px-3 py-2 focus:outline-none focus:ring-1 focus:ring-[#7b3b3a]">
+                            class="w-full bg-gray-100 text-gray-800 rounded-md px-3 py-2 focus:outline-none focus:ring-1 focus:ring-[#7b3b3a]"
+                            required minlength="8" maxlength="128"
+                            data-error="Current password is required">
+                        <span class="error-text text-red-500 text-xs mt-1 hidden"></span>
                     </div>
 
                     <div>
-                        <label class="block text-sm font-medium text-gray-700 mb-1">New Password</label>
-                        <input type="password" name="new_password" placeholder="Min 8 characters, letters & numbers"
-                            class="w-full bg-gray-100 text-gray-800 rounded-md px-3 py-2 focus:outline-none focus:ring-1 focus:ring-[#7b3b3a]">
+                        <label class="block text-sm font-medium text-gray-700 mb-1">New Password <span class="text-red-500">*</span></label>
+                        <input type="password" name="new_password" placeholder="Min 8 characters, uppercase, lowercase, and numbers"
+                            class="w-full bg-gray-100 text-gray-800 rounded-md px-3 py-2 focus:outline-none focus:ring-1 focus:ring-[#7b3b3a]"
+                            required minlength="8" maxlength="128" id="newPassword"
+                            pattern="(?=.*[A-Z])(?=.*[a-z])(?=.*\d).{8,}"
+                            data-error="Password must be 8+ characters with uppercase, lowercase, and numbers">
+                        <span class="error-text text-red-500 text-xs mt-1 hidden"></span>
+                        <div class="mt-2 space-y-1 text-xs text-gray-600">
+                            <p id="lengthReq" class="flex items-center"><span class="mr-2">✓</span> At least 8 characters</p>
+                            <p id="uppercaseReq" class="flex items-center"><span class="mr-2">✓</span> One uppercase letter (A-Z)</p>
+                            <p id="lowercaseReq" class="flex items-center"><span class="mr-2">✓</span> One lowercase letter (a-z)</p>
+                            <p id="numberReq" class="flex items-center"><span class="mr-2">✓</span> One number (0-9)</p>
+                        </div>
                     </div>
 
                     <div>
-                        <label class="block text-sm font-medium text-gray-700 mb-1">Confirm New Password</label>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Confirm New Password <span class="text-red-500">*</span></label>
                         <input type="password" name="confirm_password"
-                            class="w-full bg-gray-100 text-gray-800 rounded-md px-3 py-2 focus:outline-none focus:ring-1 focus:ring-[#7b3b3a]">
+                            class="w-full bg-gray-100 text-gray-800 rounded-md px-3 py-2 focus:outline-none focus:ring-1 focus:ring-[#7b3b3a]"
+                            required minlength="8" maxlength="128" id="confirmPassword"
+                            data-error="Passwords do not match">
+                        <span class="error-text text-red-500 text-xs mt-1 hidden"></span>
                     </div>
 
                     <div>
                         <button type="submit"
-                            class="bg-[#7b3b3a] hover:bg-[#581717] text-white px-4 py-2 rounded-md shadow-sm transition">
+                            class="bg-[#7b3b3a] hover:bg-[#581717] text-white px-4 py-2 rounded-md shadow-sm transition disabled:opacity-50 disabled:cursor-not-allowed"
+                            id="passwordSubmitBtn">
                             Change Password
                         </button>
                     </div>
@@ -396,7 +425,233 @@
                     }, 300);
                 }, 4000);
             });
+
+            // Form validation for Profile Form
+            const profileForm = document.getElementById('profileForm');
+            if (profileForm) {
+                const inputs = profileForm.querySelectorAll('input[required]');
+                inputs.forEach(input => {
+                    // Validate on blur
+                    input.addEventListener('blur', validateInput);
+                    // Validate on input for password feedback
+                    input.addEventListener('input', validateInput);
+                });
+
+                profileForm.addEventListener('submit', function(e) {
+                    if (!profileForm.checkValidity()) {
+                        e.preventDefault();
+                        let isValid = true;
+                        inputs.forEach(input => {
+                            if (!validateInput({ target: input })) {
+                                isValid = false;
+                            }
+                        });
+                        if (!isValid) {
+                            e.preventDefault();
+                            showError('Please fix all errors before submitting');
+                        }
+                    }
+                });
+            }
+
+            // Form validation for Password Form
+            const passwordForm = document.getElementById('passwordForm');
+            if (passwordForm) {
+                const newPasswordInput = document.getElementById('newPassword');
+                const confirmPasswordInput = document.getElementById('confirmPassword');
+                const submitBtn = document.getElementById('passwordSubmitBtn');
+
+                // Password strength requirements
+                if (newPasswordInput) {
+                    newPasswordInput.addEventListener('input', function() {
+                        const password = this.value;
+                        updatePasswordRequirements(password);
+                        validateInput({ target: this });
+                    });
+                }
+
+                // Confirm password match
+                if (confirmPasswordInput) {
+                    confirmPasswordInput.addEventListener('input', function() {
+                        validateInput({ target: this });
+                    });
+                }
+
+                passwordForm.addEventListener('submit', function(e) {
+                    let isValid = true;
+                    
+                    // Validate current password
+                    const currentPassword = passwordForm.querySelector('input[name="current_password"]');
+                    if (!currentPassword.value.trim()) {
+                        isValid = false;
+                        showFieldError(currentPassword, 'Current password is required');
+                    }
+
+                    // Validate new password strength
+                    if (!validatePasswordStrength(newPasswordInput.value)) {
+                        isValid = false;
+                        showFieldError(newPasswordInput, 'Password must be 8+ characters with uppercase, lowercase, and numbers');
+                    }
+
+                    // Validate passwords match
+                    if (newPasswordInput.value !== confirmPasswordInput.value) {
+                        isValid = false;
+                        showFieldError(confirmPasswordInput, 'Passwords do not match');
+                    }
+
+                    // Validate not same as current
+                    if (currentPassword.value === newPasswordInput.value) {
+                        isValid = false;
+                        showFieldError(newPasswordInput, 'New password must be different from current password');
+                    }
+
+                    if (!isValid) {
+                        e.preventDefault();
+                    }
+                });
+            }
         });
+
+        function validateInput(e) {
+            const input = e.target;
+            const errorSpan = input.parentElement.querySelector('.error-text');
+            let isValid = true;
+            let errorMsg = '';
+
+            // Check required
+            if (input.hasAttribute('required') && !input.value.trim()) {
+                isValid = false;
+                errorMsg = `${input.name.replace('_', ' ').charAt(0).toUpperCase() + input.name.slice(1)} is required`;
+            }
+            
+            // Check minlength
+            else if (input.hasAttribute('minlength') && input.value.length > 0 && input.value.length < parseInt(input.minlength)) {
+                isValid = false;
+                errorMsg = `Minimum ${input.minlength} characters required`;
+            }
+            
+            // Check maxlength
+            else if (input.hasAttribute('maxlength') && input.value.length > parseInt(input.maxlength)) {
+                isValid = false;
+                errorMsg = `Maximum ${input.maxlength} characters allowed`;
+            }
+            
+            // Check pattern
+            else if (input.hasAttribute('pattern') && input.value.trim()) {
+                const pattern = new RegExp(input.getAttribute('pattern'));
+                if (!pattern.test(input.value)) {
+                    isValid = false;
+                    errorMsg = input.getAttribute('data-error') || 'Invalid format';
+                }
+            }
+            
+            // Check email
+            if (input.type === 'email' && input.value.trim()) {
+                const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+                if (!emailPattern.test(input.value)) {
+                    isValid = false;
+                    errorMsg = 'Please enter a valid email address';
+                }
+            }
+            
+            // Check password confirmation match
+            if (input.id === 'confirmPassword' && input.value) {
+                const newPassword = document.getElementById('newPassword');
+                if (newPassword && input.value !== newPassword.value) {
+                    isValid = false;
+                    errorMsg = 'Passwords do not match';
+                }
+            }
+
+            // Update UI
+            if (isValid) {
+                input.classList.remove('ring-red-500');
+                input.classList.add('ring-green-500');
+                if (errorSpan) {
+                    errorSpan.classList.add('hidden');
+                    errorSpan.textContent = '';
+                }
+            } else {
+                input.classList.remove('ring-green-500');
+                input.classList.add('ring-red-500');
+                if (errorSpan) {
+                    errorSpan.classList.remove('hidden');
+                    errorSpan.textContent = errorMsg;
+                }
+            }
+
+            return isValid;
+        }
+
+        function showFieldError(input, message) {
+            const errorSpan = input.parentElement.querySelector('.error-text');
+            input.classList.add('ring-red-500');
+            if (errorSpan) {
+                errorSpan.classList.remove('hidden');
+                errorSpan.textContent = message;
+            }
+        }
+
+        function showError(message) {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            toast.className = 'toast-message bg-red-500 text-white px-6 py-4 rounded-lg shadow-lg flex items-center space-x-3 min-w-[300px] max-w-md';
+            toast.innerHTML = `
+                <i class="bi bi-x-circle-fill text-2xl flex-shrink-0"></i>
+                <span class="flex-1 font-medium">${message}</span>
+                <button onclick="this.parentElement.remove()" class="flex-shrink-0 hover:bg-white/20 rounded p-1 transition">
+                    <i class="bi bi-x-lg"></i>
+                </button>
+            `;
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.style.transform = 'translateX(400px)';
+                toast.style.opacity = '0';
+                setTimeout(() => toast.remove(), 300);
+            }, 4000);
+        }
+
+        function validatePasswordStrength(password) {
+            if (!password) return false;
+            const hasUppercase = /[A-Z]/.test(password);
+            const hasLowercase = /[a-z]/.test(password);
+            const hasNumber = /\d/.test(password);
+            const isLongEnough = password.length >= 8;
+            return hasUppercase && hasLowercase && hasNumber && isLongEnough;
+        }
+
+        function updatePasswordRequirements(password) {
+            const requirements = {
+                length: password.length >= 8,
+                uppercase: /[A-Z]/.test(password),
+                lowercase: /[a-z]/.test(password),
+                number: /\d/.test(password)
+            };
+
+            const elements = {
+                length: document.getElementById('lengthReq'),
+                uppercase: document.getElementById('uppercaseReq'),
+                lowercase: document.getElementById('lowercaseReq'),
+                number: document.getElementById('numberReq')
+            };
+
+            if (elements.length) {
+                elements.length.style.color = requirements.length ? '#10b981' : '#6b7280';
+                elements.length.querySelector('span').textContent = requirements.length ? '✓' : '✕';
+            }
+            if (elements.uppercase) {
+                elements.uppercase.style.color = requirements.uppercase ? '#10b981' : '#6b7280';
+                elements.uppercase.querySelector('span').textContent = requirements.uppercase ? '✓' : '✕';
+            }
+            if (elements.lowercase) {
+                elements.lowercase.style.color = requirements.lowercase ? '#10b981' : '#6b7280';
+                elements.lowercase.querySelector('span').textContent = requirements.lowercase ? '✓' : '✕';
+            }
+            if (elements.number) {
+                elements.number.style.color = requirements.number ? '#10b981' : '#6b7280';
+                elements.number.querySelector('span').textContent = requirements.number ? '✓' : '✕';
+            }
+        }
     </script>
 
 </body>
