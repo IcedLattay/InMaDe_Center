@@ -84,6 +84,7 @@ INSTALLED_APPS = [
     'cart',
     'orders',
     'dashboard',
+    'products',
     'main',  # Keep for now, we'll migrate gradually
 ]
 

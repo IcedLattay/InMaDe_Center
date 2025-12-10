@@ -12,6 +12,7 @@ from django.utils.html import escape
 from django.db.models import Sum, Q
 
 from orders.models import Order
+from accounts.decorators import staff_required
 
 User = get_user_model()
 
@@ -395,14 +396,12 @@ def forgot_password_page(request):
     
     return render(request, "forgot-password.html")
 
+@staff_required
 def admin_dashboard(request):
     return render(request, "staff/dashboard.html")
 
-@login_required
+@staff_required
 def staff_orders(request):
-    if not request.user.is_staff:
-        return redirect('main:login')
-
     search_query = request.GET.get('search', '').strip()
     status_filter = request.GET.get('status', 'all').lower()
 
@@ -432,11 +431,8 @@ def staff_orders(request):
     }
     return render(request, 'staff/order_management.html', context)
 
-@login_required
+@staff_required
 def update_order_status(request, order_id):
-    if not request.user.is_staff:
-        return redirect('main:login')
-
     order = get_object_or_404(Order, id=order_id)
 
     # Status workflow: pending -> processed -> claimed

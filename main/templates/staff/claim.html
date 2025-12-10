@@ -1,198 +1,452 @@
-<!DOCTYPE html>
-<html lang="en">
+{% extends 'staff/base.html' %}
 
-<head>
-    <meta charset="UTF-8" />
-    <meta name="viewport"
-        content="width=device-width, initial-scale=1.0" />
-    <title>Claim Verification | InMaDe Center Staff Panel</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <link rel="stylesheet"
-        href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" />
+{% block title %}Claim Verification{% endblock %}
 
-    <script>
-        // Prevent back button from showing cached pages after logout
-        if (window.history && window.history.replaceState) {
-            window.history.replaceState(null, null, window.location.href);
-            window.onpopstate = function () {
-                // Redirect to login page if user tries to go back
-                window.location.href = "{% url 'accounts:login' %}";
-            };
-        }
-    </script>
-</head>
+{% block extra_head %}
+<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+{% endblock %}
 
-<body class="bg-gray-100 font-sans">
+{% block content %}
+<h1 class="text-sm font-medium mb-4 text-gray-700">Claim Verification</h1>
 
-    <!-- Topbar -->
-    <header class="bg-[#7b3b3a] text-white flex justify-between items-center px-6 py-3 shadow-md">
-        <div class="flex items-center space-x-2">
-            <span class="font-bold text-lg">IMD</span>
-            <span class="text-sm opacity-90">InMaDe Center - Staff Panel</span>
-        </div>
-        <div class="flex items-center space-x-4">
-            <button class="relative">
-                <i class="bi bi-bell text-xl"></i>
-            </button>
-            <button
-                class="flex items-center space-x-2 px-3 py-1 rounded-md transition duration-200 hover:bg-[#69302f] hover:text-white focus:outline-none">
-                <a href="{% url 'accounts:logout' %}">
-                    <i class="bi bi-box-arrow-right text-lg"></i>
-                    <span>Logout</span>
-                </a>
-            </button>
-        </div>
-    </header>
+<div class="bg-white rounded-lg shadow-sm p-6 mb-6">
+    <h2 class="font-semibold text-gray-800 mb-4 text-sm">Verify Order Claim Token</h2>
 
-    <!-- Layout -->
-    <div class="flex h-screen overflow-hidden">
+    <!-- Tab Buttons -->
+    <div class="grid grid-cols-3 gap-2 mb-4">
+        <button type="button" id="manualTab" onclick="switchTab('manual')"
+            class="py-2 px-3 rounded-md text-sm font-medium transition bg-[#7b3b3a] text-white">
+            <i class="bi bi-keyboard mr-1"></i>Manual
+        </button>
+        <button type="button" id="scanTab" onclick="switchTab('scan')"
+            class="py-2 px-3 rounded-md text-sm font-medium transition bg-gray-200 text-gray-700 hover:bg-gray-300">
+            <i class="bi bi-camera mr-1"></i>Scan
+        </button>
+        <button type="button" id="uploadTab" onclick="switchTab('upload')"
+            class="py-2 px-3 rounded-md text-sm font-medium transition bg-gray-200 text-gray-700 hover:bg-gray-300">
+            <i class="bi bi-upload mr-1"></i>Upload
+        </button>
+    </div>
 
-        <!-- Sidebar -->
-        <aside class="w-64 bg-white shadow-md">
-            <nav class="p-4 space-y-2 text-gray-700">
+    <!-- Manual Entry Form -->
+    <div id="manualEntry" class="space-y-4">
+        <form method="POST" id="tokenForm" class="space-y-4">
+            {% csrf_token %}
 
-                <a href="{% url 'dashboard:staff_dashboard' %}"
-                    class="flex items-center gap-3 px-4 py-2 rounded-md hover:bg-gray-100">
-                    <i class="bi bi-box"></i><span class="ml-2">Dashboard</span>
-                </a>
-
-                <a href="{% url 'catalog:logs' %}"
-                    class="flex items-center gap-3 px-4 py-2 rounded-md hover:bg-gray-100">
-                    <i class="bi bi-journal-text"></i><span class="ml-2">Catalog Logs</span>
-                </a>
-
-                <a href="{% url 'products:management' %}"
-                    class="flex items-center gap-3 px-4 py-2 rounded-md hover:bg-gray-100">
-                    <i class="bi bi-box-seam"></i><span class="ml-2">Product Management</span>
-                </a>
-
-                <a href="{% url 'orders:staff_orders' %}"
-                    class="flex items-center gap-3 px-4 py-2 rounded-md hover:bg-gray-100">
-                    <i class="bi bi-card-checklist"></i><span class="ml-2">Order Management</span>
-                </a>
-
-                <!-- ACTIVE PAGE -->
-                <a href="{% url 'orders:staff_claim' %}"
-                    class="flex items-center gap-3 px-4 py-2 rounded-md bg-[#7b3b3a] text-white">
-                    <i class="bi bi-qr-code-scan"></i><span class="ml-2">Claim Verification</span>
-                </a>
-
-                <a href="{% url 'claims:logs' %}"
-                    class="flex items-center gap-3 px-4 py-2 rounded-md hover:bg-gray-100">
-                    <i class="bi bi-file-earmark-text"></i><span class="ml-2">Claim Logs</span>
-                </a>
-
-                <a href="{% url 'reports:overview' %}"
-                    class="flex items-center gap-3 px-4 py-2 rounded-md hover:bg-gray-100">
-                    <i class="bi bi-clipboard-data"></i><span class="ml-2">Reports</span>
-                </a>
-            </nav>
-        </aside>
-
-        <!-- Main Content -->
-        <main class="flex-1 p-6 overflow-y-auto">
-            <h1 class="text-sm font-medium mb-4 text-gray-700">Claim Verification</h1>
-
-            <!-- Verify Order Section -->
-            <div class="bg-white rounded-lg shadow-sm p-6 mb-6">
-                <h2 class="font-semibold text-gray-800 mb-4 text-sm">Verify Order for Claiming</h2>
-
-                <form method="POST"
-                    class="space-y-4">
-                    {% csrf_token %}
-
-                    <!-- Order ID -->
-                    <div>
-                        <label class="block text-sm font-medium text-gray-700 mb-1">Order ID</label>
-                        <input type="text"
-                            name="order_id"
-                            placeholder="Enter Order ID (e.g., IMDC-2025-00001)"
-                            class="w-full bg-gray-100 rounded-md px-3 py-2 text-sm text-gray-800 focus:outline-none focus:ring-1 focus:ring-[#7b3b3a]"
-                            value="{{ order_id|default:'' }}">
-                    </div>
-
-                    <!-- Receipt Reference -->
-                    <div>
-                        <label class="block text-sm font-medium text-gray-700 mb-1">Receipt Reference (Optional)</label>
-                        <input type="text"
-                            name="receipt_ref"
-                            placeholder="Enter Receipt Reference"
-                            class="w-full bg-gray-100 rounded-md px-3 py-2 text-sm text-gray-800 focus:outline-none focus:ring-1 focus:ring-[#7b3b3a]"
-                            value="{{ receipt_ref|default:'' }}">
-                    </div>
-
-                    <!-- Error Message -->
-                    {% if error_message %}
-                    <div class="bg-pink-100 border border-pink-400 text-pink-700 px-4 py-2 rounded-md text-sm">
-                        {{ error_message }}
-                    </div>
-                    {% endif %}
-
-                    <!-- Verify Button -->
-                    <div>
-                        <button type="submit"
-                            class="w-full bg-[#7b3b3a] hover:bg-[#581717] text-white text-sm py-2 rounded-md transition flex items-center justify-center space-x-2">
-                            <i class="bi bi-search"></i>
-                            <span>Verify Order</span>
-                        </button>
-                    </div>
-                </form>
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">
+                    <i class="bi bi-qr-code mr-1.5"></i>Claim Token (8 Characters)
+                </label>
+                <input type="text" name="claim_token" id="claim_token_input" placeholder="Enter Claim Token (e.g., ABC12XYZ)"
+                    class="w-full bg-gray-100 rounded-md px-3 py-2 text-sm text-gray-800 focus:outline-none focus:ring-2 focus:ring-[#7b3b3a] uppercase"
+                    value="{{ claim_token|default:'' }}" maxlength="8">
+                <p class="text-xs text-gray-500 mt-1">Enter the 8-character claim token from the customer's receipt</p>
             </div>
 
-            <!-- Order Details Section -->
-            {% if order %}
-            <div class="bg-white rounded-lg shadow-sm p-6 mb-6">
-                <h2 class="font-semibold text-gray-800 mb-4 text-sm">Order Details</h2>
-
-                <p><strong>Order ID:</strong> {{ order.order_ref }}</p>
-                <p><strong>Date & Time:</strong> {{ order.created_at }}</p>
-                <p><strong>Payment Method:</strong> {{ order.payment_method }}</p>
-                <p><strong>Total Amount:</strong> ₱{{ total_amount|floatformat:2 }}</p>
-
-                <h3 class="font-semibold mt-4 mb-2 text-sm">Items</h3>
-                <ul class="list-disc pl-5 text-sm">
-                    {% for item in order.items.all %}
-                    <li>{{ item.product.name }} - Quantity: {{ item.quantity }} - Price: ₱{{
-                        item.unit_price|floatformat:2 }}</li>
-                    {% endfor %}
-                </ul>
-
-                <div class="mt-4 flex space-x-2">
-                    <form method="POST"
-                        action="{% url 'orders:accept_claim' order.order_ref %}">
-                        {% csrf_token %}
-                        <button type="submit"
-                            class="bg-green-500 hover:bg-green-600 text-white px-3 py-1 rounded-md text-sm">Accept
-                            Claim</button>
-                    </form>
-
-                    <form method="POST"
-                        action="{% url 'orders:reject_claim' order.order_ref %}">
-                        {% csrf_token %}
-                        <button type="submit"
-                            class="bg-red-500 hover:bg-red-600 text-white px-3 py-1 rounded-md text-sm">Reject
-                            Claim</button>
-                    </form>
-                </div>
+            {% if error_message %}
+            <div class="bg-red-100 border border-red-400 text-red-700 px-4 py-2 rounded-md text-sm flex items-center gap-2">
+                <i class="bi bi-exclamation-circle"></i>
+                <span>{{ error_message }}</span>
             </div>
             {% endif %}
 
-            <!-- Recent Claims Section -->
-            <div class="bg-white rounded-lg shadow-sm p-6">
-                <h2 class="font-semibold text-gray-800 mb-3 text-sm">Recent Claims</h2>
-                {% if recent_claims %}
-                <ul class="list-disc pl-5 text-sm">
-                    {% for claim in recent_claims %}
-                    <li>Order ID: {{ claim.order_ref }} - Status: {{ claim.status }} - Date: {{ claim.created_at }}</li>
-                    {% endfor %}
-                </ul>
-                {% else %}
-                <p class="text-gray-500 text-sm">No claimed orders yet</p>
-                {% endif %}
+            <div>
+                <button type="submit"
+                    class="w-full bg-[#7b3b3a] hover:bg-[#581717] text-white text-sm py-2.5 rounded-md transition flex items-center justify-center space-x-2 font-medium">
+                    <i class="bi bi-search"></i>
+                    <span>Verify Claim Token</span>
+                </button>
             </div>
-        </main>
+        </form>
     </div>
 
-</body>
+    <!-- QR Scanner -->
+    <div id="qrScanner" class="hidden space-y-4">
+        <div class="bg-gradient-to-br from-[#7b3b3a]/5 to-yellow-500/5 border-2 border-[#7b3b3a]/20 rounded-lg p-4">
+            <div class="flex items-start gap-3 mb-3">
+                <div class="bg-[#7b3b3a]/10 rounded-full p-2">
+                    <i class="bi bi-info-circle-fill text-[#7b3b3a]"></i>
+                </div>
+                <div class="flex-1">
+                    <p class="text-sm font-semibold text-gray-800 mb-1">How to Scan</p>
+                    <ol class="text-xs text-gray-600 space-y-1">
+                        <li>1. Click "Start Camera" below</li>
+                        <li>2. Allow camera access when prompted</li>
+                        <li>3. Point camera at the customer's QR code</li>
+                        <li>4. Token will be detected automatically</li>
+                    </ol>
+                </div>
+            </div>
+        </div>
 
-</html>
+        <div>
+            <div id="reader" class="rounded-lg overflow-hidden border-2 border-gray-300"></div>
+            <div id="scanStatus" class="mt-3 text-center hidden">
+                <div class="inline-flex items-center gap-2 bg-green-50 text-green-700 px-4 py-2 rounded-md text-sm font-medium">
+                    <i class="bi bi-check-circle-fill"></i>
+                    <span>Token detected! Verifying...</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="flex gap-3">
+            <button type="button" id="startScanBtn" onclick="startScanning()"
+                class="flex-1 bg-[#7b3b3a] hover:bg-[#581717] text-white text-sm py-2.5 rounded-md transition flex items-center justify-center space-x-2 font-medium">
+                <i class="bi bi-camera-video"></i>
+                <span>Start Camera</span>
+            </button>
+            <button type="button" id="stopScanBtn" onclick="stopScanning()" class="hidden flex-1 bg-red-500 hover:bg-red-600 text-white text-sm py-2.5 rounded-md transition flex items-center justify-center space-x-2 font-medium">
+                <i class="bi bi-stop-circle"></i>
+                <span>Stop Camera</span>
+            </button>
+        </div>
+
+        <div class="text-center">
+            <p class="text-xs text-gray-500">
+                <i class="bi bi-shield-check mr-1"></i>
+                Camera access is only used for scanning and not stored
+            </p>
+        </div>
+    </div>
+
+    <!-- Upload QR Image -->
+    <div id="qrUpload" class="hidden space-y-4">
+        <div class="bg-gradient-to-br from-[#7b3b3a]/5 to-yellow-500/5 border-2 border-[#7b3b3a]/20 rounded-lg p-4">
+            <div class="flex items-start gap-3 mb-3">
+                <div class="bg-[#7b3b3a]/10 rounded-full p-2">
+                    <i class="bi bi-info-circle-fill text-[#7b3b3a]"></i>
+                </div>
+                <div class="flex-1">
+                    <p class="text-sm font-semibold text-gray-800 mb-1">Upload QR Code Image</p>
+                    <ul class="text-xs text-gray-600 space-y-1">
+                        <li>• Select a QR code image from your device</li>
+                        <li>• Supported formats: JPG, PNG, GIF</li>
+                        <li>• Token will be extracted automatically</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <div>
+            <label for="qrFileInput" class="block text-sm font-medium text-gray-700 mb-2">
+                <i class="bi bi-image mr-1.5"></i>Select QR Code Image
+            </label>
+            <div class="relative">
+                <input type="file" id="qrFileInput" accept="image/*" onchange="handleFileUpload(event)"
+                    class="block w-full text-sm text-gray-500 file:mr-4 file:py-2.5 file:px-4 file:rounded-md file:border-0 file:text-sm file:font-medium file:bg-[#7b3b3a] file:text-white hover:file:bg-[#581717] file:cursor-pointer cursor-pointer border-2 border-dashed border-gray-300 rounded-lg p-4 hover:border-[#7b3b3a] transition">
+            </div>
+        </div>
+
+        <div id="uploadPreview" class="hidden">
+            <p class="text-sm font-medium text-gray-700 mb-2">Preview:</p>
+            <div class="bg-gray-50 rounded-lg p-4 border-2 border-gray-300">
+                <img id="previewImage" src="" alt="QR Code Preview" class="max-w-xs mx-auto rounded-lg">
+            </div>
+        </div>
+
+        <div id="uploadStatus" class="hidden">
+            <div class="flex items-center justify-center gap-2 bg-blue-50 text-blue-700 px-4 py-3 rounded-md text-sm font-medium">
+                <i class="bi bi-hourglass-split animate-spin"></i>
+                <span>Processing QR code...</span>
+            </div>
+        </div>
+
+        <div id="uploadSuccess" class="hidden">
+            <div class="flex items-center justify-center gap-2 bg-green-50 text-green-700 px-4 py-3 rounded-md text-sm font-medium">
+                <i class="bi bi-check-circle-fill"></i>
+                <span>Token detected! Verifying...</span>
+            </div>
+        </div>
+
+        <div id="uploadError" class="hidden">
+            <div class="flex items-center gap-2 bg-red-50 text-red-700 px-4 py-3 rounded-md text-sm">
+                <i class="bi bi-exclamation-circle"></i>
+                <span id="uploadErrorMessage">Unable to read QR code from image</span>
+            </div>
+        </div>
+
+        <div class="text-center">
+            <p class="text-xs text-gray-500">
+                <i class="bi bi-shield-check mr-1"></i>
+                Images are processed locally and not stored
+            </p>
+        </div>
+    </div>
+</div>
+
+{% if order %}
+<div class="bg-white rounded-lg shadow-sm p-6 mb-6 border-2 border-green-500">
+    <h2 class="font-semibold text-gray-800 mb-4 text-lg flex items-center gap-2">
+        <i class="bi bi-check-circle text-green-600"></i>
+        Order Ready for Claiming
+    </h2>
+
+    <div class="grid grid-cols-2 gap-4 mb-4">
+        <div>
+            <p class="text-sm text-gray-600">Order ID</p>
+            <p class="font-bold text-gray-900">{{ order.order_ref }}</p>
+        </div>
+        <div>
+            <p class="text-sm text-gray-600">Claim Token</p>
+            <p class="font-bold text-[#7b3b3a] text-xl">{{ order.claim_token }}</p>
+        </div>
+        <div>
+            <p class="text-sm text-gray-600">Customer</p>
+            <p class="font-medium text-gray-900">{{ order.user.first_name }} {{ order.user.last_name }}</p>
+            <p class="text-xs text-gray-500">{{ order.user.email }}</p>
+        </div>
+        <div>
+            <p class="text-sm text-gray-600">Order Date</p>
+            <p class="font-medium text-gray-900">{{ order.created_at|date:"M d, Y" }}</p>
+            <p class="text-xs text-gray-500">{{ order.created_at|date:"h:i A" }}</p>
+        </div>
+    </div>
+
+    <div class="mb-4">
+        <p class="text-sm text-gray-600">Payment Method</p>
+        <p class="font-medium text-gray-900">{{ order.get_payment_method_display }}</p>
+    </div>
+
+    <h3 class="font-semibold mt-4 mb-2 text-sm text-gray-700">Order Items</h3>
+    <div class="bg-gray-50 rounded-md p-3 space-y-2">
+        {% for item in order.items.all %}
+        <div class="flex justify-between items-center text-sm">
+            <div>
+                <p class="font-medium text-gray-900">{{ item.product.name }}</p>
+                <p class="text-xs text-gray-500">Qty: {{ item.quantity }} × ₱{{ item.unit_price|floatformat:2 }}</p>
+            </div>
+            <p class="font-semibold text-gray-900">₱{{ item.line_total|floatformat:2 }}</p>
+        </div>
+        {% endfor %}
+    </div>
+
+    <div class="mt-4 pt-4 border-t border-gray-200">
+        <div class="flex justify-between items-center">
+            <p class="text-lg font-bold text-gray-800">Total Amount</p>
+            <p class="text-2xl font-bold text-[#7b3b3a]">₱{{ total_amount|floatformat:2 }}</p>
+        </div>
+    </div>
+
+    <div class="mt-6 grid grid-cols-2 gap-3">
+        <form method="POST" action="{% url 'orders:accept_claim' order.order_ref %}">
+            {% csrf_token %}
+            <button type="submit"
+                class="w-full bg-green-500 hover:bg-green-600 text-white px-4 py-3 rounded-md text-sm font-bold flex items-center justify-center gap-2 transition">
+                <i class="bi bi-check-circle-fill"></i>Confirm Claim
+            </button>
+        </form>
+        <form method="POST" action="{% url 'orders:reject_claim' order.order_ref %}">
+            {% csrf_token %}
+            <button type="submit"
+                class="w-full bg-red-500 hover:bg-red-600 text-white px-4 py-3 rounded-md text-sm font-bold flex items-center justify-center gap-2 transition">
+                <i class="bi bi-x-circle-fill"></i>Reject Claim
+            </button>
+        </form>
+    </div>
+</div>
+{% endif %}
+
+<div class="bg-white rounded-lg shadow-sm p-6">
+    <h2 class="font-semibold text-gray-800 mb-3 text-sm flex items-center gap-2">
+        <i class="bi bi-clock-history"></i>Recent Claims
+    </h2>
+    {% if recent_claims %}
+    <div class="space-y-2">
+        {% for claim in recent_claims %}
+        <div class="flex justify-between items-center p-3 bg-gray-50 rounded-md border border-gray-200">
+            <div>
+                <p class="text-sm font-medium text-gray-900">{{ claim.order_ref }}</p>
+                <p class="text-xs text-gray-500">Token: {{ claim.claim_token }} • Claimed: {{ claim.claimed_at|date:"M d, Y h:i A" }}</p>
+            </div>
+            <span class="text-xs bg-green-100 text-green-700 px-2 py-1 rounded-md font-medium">Claimed</span>
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="text-center py-6">
+        <i class="bi bi-inbox text-4xl text-gray-300 mb-2"></i>
+        <p class="text-gray-500 text-sm">No claimed orders yet</p>
+    </div>
+    {% endif %}
+</div>
+
+<script>
+let html5QrCode = null;
+let isScanning = false;
+
+// Switch between manual entry, QR scanner, and upload
+function switchTab(tab) {
+    const manualTab = document.getElementById('manualTab');
+    const scanTab = document.getElementById('scanTab');
+    const uploadTab = document.getElementById('uploadTab');
+    const manualEntry = document.getElementById('manualEntry');
+    const qrScanner = document.getElementById('qrScanner');
+    const qrUpload = document.getElementById('qrUpload');
+
+    // Reset all tabs
+    manualTab.classList.remove('bg-[#7b3b3a]', 'text-white');
+    manualTab.classList.add('bg-gray-200', 'text-gray-700');
+    scanTab.classList.remove('bg-[#7b3b3a]', 'text-white');
+    scanTab.classList.add('bg-gray-200', 'text-gray-700');
+    uploadTab.classList.remove('bg-[#7b3b3a]', 'text-white');
+    uploadTab.classList.add('bg-gray-200', 'text-gray-700');
+    
+    manualEntry.classList.add('hidden');
+    qrScanner.classList.add('hidden');
+    qrUpload.classList.add('hidden');
+
+    if (tab === 'manual') {
+        manualTab.classList.remove('bg-gray-200', 'text-gray-700');
+        manualTab.classList.add('bg-[#7b3b3a]', 'text-white');
+        manualEntry.classList.remove('hidden');
+        
+        if (isScanning) {
+            stopScanning();
+        }
+    } else if (tab === 'scan') {
+        scanTab.classList.remove('bg-gray-200', 'text-gray-700');
+        scanTab.classList.add('bg-[#7b3b3a]', 'text-white');
+        qrScanner.classList.remove('hidden');
+    } else if (tab === 'upload') {
+        uploadTab.classList.remove('bg-gray-200', 'text-gray-700');
+        uploadTab.classList.add('bg-[#7b3b3a]', 'text-white');
+        qrUpload.classList.remove('hidden');
+        
+        if (isScanning) {
+            stopScanning();
+        }
+    }
+}
+
+// Start QR code scanning
+function startScanning() {
+    const startBtn = document.getElementById('startScanBtn');
+    const stopBtn = document.getElementById('stopScanBtn');
+    
+    if (!html5QrCode) {
+        html5QrCode = new Html5Qrcode("reader");
+    }
+
+    const config = {
+        fps: 10,
+        qrbox: { width: 250, height: 250 },
+        aspectRatio: 1.0
+    };
+
+    html5QrCode.start(
+        { facingMode: "environment" },
+        config,
+        onScanSuccess,
+        onScanError
+    ).then(() => {
+        isScanning = true;
+        startBtn.classList.add('hidden');
+        stopBtn.classList.remove('hidden');
+    }).catch((err) => {
+        console.error("Error starting scanner:", err);
+        alert("Unable to access camera. Please check permissions and try again.");
+    });
+}
+
+// Stop QR code scanning
+function stopScanning() {
+    const startBtn = document.getElementById('startScanBtn');
+    const stopBtn = document.getElementById('stopScanBtn');
+    
+    if (html5QrCode && isScanning) {
+        html5QrCode.stop().then(() => {
+            isScanning = false;
+            startBtn.classList.remove('hidden');
+            stopBtn.classList.add('hidden');
+            document.getElementById('scanStatus').classList.add('hidden');
+        }).catch((err) => {
+            console.error("Error stopping scanner:", err);
+        });
+    }
+}
+
+// Handle successful QR scan
+function onScanSuccess(decodedText, decodedResult) {
+    console.log(`Scanned: ${decodedText}`);
+    
+    // Show success status
+    document.getElementById('scanStatus').classList.remove('hidden');
+    
+    // Stop scanning
+    stopScanning();
+    
+    // Fill the token input and submit the form
+    document.getElementById('claim_token_input').value = decodedText.toUpperCase();
+    
+    // Auto-submit after brief delay
+    setTimeout(() => {
+        document.getElementById('tokenForm').submit();
+    }, 500);
+}
+
+// Handle scan errors (can be ignored, happens frequently during scanning)
+function onScanError(errorMessage) {
+    // Ignore routine scanning errors
+    // console.warn(`Scan error: ${errorMessage}`);
+}
+
+// Handle file upload
+function handleFileUpload(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+
+    // Reset status
+    document.getElementById('uploadPreview').classList.add('hidden');
+    document.getElementById('uploadStatus').classList.add('hidden');
+    document.getElementById('uploadSuccess').classList.add('hidden');
+    document.getElementById('uploadError').classList.add('hidden');
+
+    // Show preview
+    const reader = new FileReader();
+    reader.onload = function(e) {
+        const previewImg = document.getElementById('previewImage');
+        previewImg.src = e.target.result;
+        document.getElementById('uploadPreview').classList.remove('hidden');
+        
+        // Show processing status
+        document.getElementById('uploadStatus').classList.remove('hidden');
+        
+        // Decode QR code from image
+        if (!html5QrCode) {
+            html5QrCode = new Html5Qrcode("reader");
+        }
+        
+        html5QrCode.scanFile(file, true)
+            .then(decodedText => {
+                // Success
+                document.getElementById('uploadStatus').classList.add('hidden');
+                document.getElementById('uploadSuccess').classList.remove('hidden');
+                
+                // Fill the token input and submit
+                document.getElementById('claim_token_input').value = decodedText.toUpperCase();
+                
+                setTimeout(() => {
+                    document.getElementById('tokenForm').submit();
+                }, 1000);
+            })
+            .catch(err => {
+                // Error
+                document.getElementById('uploadStatus').classList.add('hidden');
+                document.getElementById('uploadError').classList.remove('hidden');
+                document.getElementById('uploadErrorMessage').textContent = 
+                    'Unable to read QR code from image. Please try another image or use manual entry.';
+                console.error('QR decode error:', err);
+            });
+    };
+    reader.readAsDataURL(file);
+}
+
+// Clean up on page unload
+window.addEventListener('beforeunload', () => {
+    if (isScanning) {
+        stopScanning();
+    }
+});
+</script>
+
+{% endblock %}

@@ -1,180 +1,533 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Order Management | Staff Panel</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" />
+{% extends 'staff/base.html' %}
 
-    <script>
-    // Prevent back button from showing cached pages after logout
-    if (window.history && window.history.replaceState) {
-        window.history.replaceState(null, null, window.location.href);
-        window.onpopstate = function () {
-            // Redirect to login page if user tries to go back
-            window.location.href = "{% url 'accounts:login' %}";
-        };
-    }
-    </script>
-</head>
-<body class="bg-gray-100 font-sans">
+{% block title %}Order Management{% endblock %}
 
-<!-- Topbar -->
-<header class="bg-[#7b3b3a] text-white flex justify-between items-center px-6 py-3 shadow-md">
-    <div class="flex items-center space-x-2">
-        <span class="font-bold text-lg">IMD</span>
-        <span class="text-sm opacity-90">InMaDe Center - Staff Panel</span>
-    </div>
-    <div class="flex items-center space-x-4">
-        <button class="relative"><i class="bi bi-bell text-xl"></i></button>
-        <button class="flex items-center space-x-2 px-3 py-1 rounded-md transition duration-200 hover:bg-[#69302f] hover:text-white focus:outline-none">
-            <a href="{% url 'accounts:logout' %}">
-                <i class="bi bi-box-arrow-right text-lg"></i>
-                <span>Logout</span>
-            </a>
-        </button>
-    </div>
-</header>
-
-<!-- Layout -->
-<div class="flex h-screen overflow-hidden">
-
-    <!-- Sidebar -->
-        <aside class="w-64 bg-white shadow-md">
-            <nav class="p-4 space-y-2 text-gray-700">
-        
-                <a href="{% url 'dashboard:staff_dashboard' %}"
-                    class="flex items-center gap-3 px-4 py-2 rounded-md hover:bg-gray-100">
-                    <i class="bi bi-box"></i><span class="ml-2">Dashboard</span>
-                </a>
-        
-                <a href="{% url 'catalog:logs' %}"
-                    class="flex items-center gap-3 px-4 py-2 rounded-md hover:bg-gray-100">
-                    <i class="bi bi-journal-text"></i><span class="ml-2">Catalog Logs</span>
-                </a>
-        
-                <a href="{% url 'products:management' %}"
-                    class="flex items-center gap-3 px-4 py-2 rounded-md hover:bg-gray-100">
-                    <i class="bi bi-box-seam"></i><span class="ml-2">Product Management</span>
-                </a>
-        
-                <a href="{% url 'orders:staff_orders' %}"
-                    class="flex items-center gap-3 px-4 py-2 rounded-md bg-[#7b3b3a] text-white">
-                    <i class="bi bi-card-checklist"></i><span class="ml-2">Order Management</span>
-                </a>
-        
-                <a href="{% url 'orders:staff_claim' %}"
-                    class="flex items-center gap-3 px-4 py-2 rounded-md hover:bg-gray-100">
-                    <i class="bi bi-qr-code-scan"></i><span class="ml-2">Claim Verification</span>
-                </a>
-        
-                <a href="{% url 'claims:logs' %}"
-                    class="flex items-center gap-3 px-4 py-2 rounded-md hover:bg-gray-100">
-                    <i class="bi bi-file-earmark-text"></i><span class="ml-2">Claim Logs</span>
-                </a>
-        
-                <a href="{% url 'reports:overview' %}"
-                    class="flex items-center gap-3 px-4 py-2 rounded-md hover:bg-gray-100">
-                    <i class="bi bi-clipboard-data"></i><span class="ml-2">Reports</span>
-                </a>
-        
-            </nav>
-        </aside>
-
-    <!-- Main Content -->
-    <main class="flex-1 p-6 overflow-y-auto">
-
-        <h1 class="text-xl font-semibold mb-4">Order Management</h1>
-
-        <!-- KPIs -->
-        <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
-            <div class="bg-white rounded-lg shadow-sm p-4 text-center">
-                <p class="text-sm text-gray-600 mb-1">Pending Orders</p>
-                <p class="text-2xl font-semibold text-yellow-500">{{ pending_orders }}</p>
-            </div>
-            <div class="bg-white rounded-lg shadow-sm p-4 text-center">
-                <p class="text-sm text-gray-600 mb-1">Processed Orders</p>
-                <p class="text-2xl font-semibold text-blue-600">{{ processed_orders }}</p>
-            </div>
-            <div class="bg-white rounded-lg shadow-sm p-4 text-center">
-                <p class="text-sm text-gray-600 mb-1">Claimed Orders</p>
-                <p class="text-2xl font-semibold text-green-600">{{ claimed_orders }}</p>
-            </div>
-            <div class="bg-white rounded-lg shadow-sm p-4 text-center">
-                <p class="text-sm text-gray-600 mb-1">Total Revenue</p>
-                <p class="text-2xl font-semibold text-[#7b3b3a]">₱{{ total_revenue }}</p>
-            </div>
-        </div>
-
-        <!-- Search and Filter -->
-        <form method="get" class="flex flex-col md:flex-row justify-between items-center mb-4 space-y-3 md:space-y-0">
-            <div class="relative w-full md:w-1/2">
-                <i class="bi bi-search absolute left-3 top-2.5 text-gray-400"></i>
-                <input type="text" name="search" value="{{ search_query }}" placeholder="Search by Order ID..."
-                    class="w-full pl-9 pr-3 py-2 border border-gray-200 rounded-md focus:outline-none focus:ring-1 focus:ring-[#7b3b3a] text-sm" />
-            </div>
-            <div>
-                <select name="status" class="border border-gray-200 rounded-md px-3 py-2 text-sm bg-white focus:outline-none focus:ring-1 focus:ring-[#7b3b3a]">
-                    <option value="all" {% if status_filter == 'all' %}selected{% endif %}>All Status</option>
-                    <option value="pending" {% if status_filter == 'pending' %}selected{% endif %}>Pending</option>
-                    <option value="processed" {% if status_filter == 'processed' %}selected{% endif %}>Processed</option>
-                    <option value="claimed" {% if status_filter == 'claimed' %}selected{% endif %}>Claimed</option>
-                </select>
-            </div>
-            <button type="submit" class="bg-[#7b3b3a] hover:bg-[#69302f] text-white px-4 py-2 rounded-md text-sm font-medium">Filter</button>
-        </form>
-
-        <!-- Orders List -->
-        {% for order in orders %}
-        <div class="bg-white rounded-lg shadow-sm p-5 mb-4 relative">
-            <div class="absolute top-4 right-4">
-                <span class="text-xs px-2 py-0.5 rounded-md font-medium
-                    {% if order.status == 'pending' %}bg-yellow-100 text-yellow-700
-                    {% elif order.status == 'processed' %}bg-blue-100 text-blue-700
-                    {% elif order.status == 'claimed' %}bg-green-100 text-green-700
-                    {% endif %}">{{ order.status|title }}</span>
-            </div>
-
-            <div class="mb-2">
-                <!-- Corrected to show order_ref -->
-                <h2 class="font-semibold text-gray-800 text-sm">{{ order.order_ref }}</h2>
-                <p class="text-sm text-gray-500">{{ order.created_at|date:"F d, Y, h:i A" }}</p>
-            </div>
-
-            <div class="text-sm text-gray-700 mt-3">
-                <p class="font-semibold mb-1">Items:</p>
-                {% for item in order.items.all %}
-                    <p>{{ item.product.name }} × {{ item.quantity }}</p>
-                {% endfor %}
-            </div>
-
-            <div class="mt-3 border-t pt-3">
-                <div class="flex justify-between text-sm">
-                    <span class="font-medium text-gray-700">Total</span>
-                    <p>₱{{ order.total_amount }}</p>
-                </div>
-                <div class="mt-2 flex justify-between text-sm text-gray-600">
-                    <p>Payment Method</p>
-                    <p>{{ order.payment_method }}</p>
-                </div>
-            </div>
-
-            {% if order.status != 'claimed' %}
-            <form action="{% url 'orders:update_order_status' order.order_ref %}" method="post" class="mt-4">
-                {% csrf_token %}
-                <button type="submit" class="w-full bg-green-500 hover:bg-green-600 text-white py-2 rounded-md text-sm font-medium transition">
-                    {% if order.status == 'pending' %}Mark as Processed{% elif order.status == 'processed' %}Mark as Claimed{% endif %}
-                </button>
-            </form>
-            {% endif %}
-        </div>
-        {% empty %}
-        <p class="text-gray-500">No orders found.</p>
-        {% endfor %}
-
-    </main>
+{% block content %}
+<div class="mb-6">
+    <h1 class="text-2xl font-bold text-gray-800 mb-2">Order Management</h1>
+    <p class="text-gray-600 text-sm">Manage and track all customer orders</p>
 </div>
 
-</body>
-</html>
+<!-- Statistics Cards -->
+<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4 mb-6">
+    <div class="bg-white rounded-lg shadow-sm p-4 border-l-4 border-yellow-500">
+        <div class="flex items-center justify-between">
+            <div>
+                <p class="text-sm text-gray-600 mb-1">Pending</p>
+                <p class="text-2xl font-bold text-gray-800">{{ pending_orders }}</p>
+            </div>
+            <div class="w-12 h-12 bg-yellow-100 rounded-lg flex items-center justify-center">
+                <i class="bi bi-clock-history text-yellow-600 text-xl"></i>
+            </div>
+        </div>
+    </div>
+
+    <div class="bg-white rounded-lg shadow-sm p-4 border-l-4 border-blue-500">
+        <div class="flex items-center justify-between">
+            <div>
+                <p class="text-sm text-gray-600 mb-1">Processing</p>
+                <p class="text-2xl font-bold text-gray-800">{{ processing_orders }}</p>
+            </div>
+            <div class="w-12 h-12 bg-blue-100 rounded-lg flex items-center justify-center">
+                <i class="bi bi-arrow-repeat text-blue-600 text-xl"></i>
+            </div>
+        </div>
+    </div>
+
+    <div class="bg-white rounded-lg shadow-sm p-4 border-l-4 border-green-500">
+        <div class="flex items-center justify-between">
+            <div>
+                <p class="text-sm text-gray-600 mb-1">Processed</p>
+                <p class="text-2xl font-bold text-gray-800">{{ processed_orders }}</p>
+            </div>
+            <div class="w-12 h-12 bg-green-100 rounded-lg flex items-center justify-center">
+                <i class="bi bi-check-circle text-green-600 text-xl"></i>
+            </div>
+        </div>
+    </div>
+
+    <div class="bg-white rounded-lg shadow-sm p-4 border-l-4 border-red-500">
+        <div class="flex items-center justify-between">
+            <div>
+                <p class="text-sm text-gray-600 mb-1">Cancelled</p>
+                <p class="text-2xl font-bold text-gray-800">{{ cancelled_orders }}</p>
+            </div>
+            <div class="w-12 h-12 bg-red-100 rounded-lg flex items-center justify-center">
+                <i class="bi bi-x-circle text-red-600 text-xl"></i>
+            </div>
+        </div>
+    </div>
+
+    <div class="bg-gradient-to-br from-[#7b3b3a] to-[#5a2b2a] rounded-lg shadow-sm p-4 text-white">
+        <div class="flex items-center justify-between">
+            <div>
+                <p class="text-sm text-white/80 mb-1">Total Revenue</p>
+                <p class="text-2xl font-bold">₱{{ total_revenue|floatformat:2 }}</p>
+            </div>
+            <div class="w-12 h-12 bg-white/20 rounded-lg flex items-center justify-center">
+                <i class="bi bi-cash-stack text-white text-xl"></i>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Search and Filters -->
+<form method="get" class="bg-white rounded-lg shadow-sm p-6 mb-6 border border-gray-200">
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
+        <div class="lg:col-span-2">
+            <label class="block text-sm font-semibold text-gray-700 mb-2">
+                <i class="bi bi-search mr-1.5"></i>Search Orders
+            </label>
+            <div class="relative">
+                <i class="bi bi-search absolute left-3 top-3.5 text-gray-400"></i>
+                <input type="text" name="search" value="{{ search_query }}" 
+                    placeholder="Order ID, customer name, or email..."
+                    class="w-full pl-10 pr-3 py-2.5 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-[#7b3b3a] focus:border-transparent text-sm">
+            </div>
+        </div>
+
+        <div>
+            <label class="block text-sm font-semibold text-gray-700 mb-2">
+                <i class="bi bi-exclamation-circle mr-1.5"></i>Status
+            </label>
+            <select name="status" class="w-full px-3 py-2.5 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-[#7b3b3a] text-sm bg-white font-medium">
+                <option value="all" {% if status_filter == 'all' %}selected{% endif %}>All Status</option>
+                <option value="pending" {% if status_filter == 'pending' %}selected{% endif %}>Pending</option>
+                <option value="processing" {% if status_filter == 'processing' %}selected{% endif %}>Processing</option>
+                <option value="processed" {% if status_filter == 'processed' %}selected{% endif %}>Processed</option>
+                <option value="cancelled" {% if status_filter == 'cancelled' %}selected{% endif %}>Cancelled</option>
+            </select>
+        </div>
+
+        <div>
+            <label class="block text-sm font-semibold text-gray-700 mb-2">
+                <i class="bi bi-calendar-event mr-1.5"></i>Date Range
+            </label>
+            <select name="date" class="w-full px-3 py-2.5 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-[#7b3b3a] text-sm bg-white font-medium">
+                <option value="all" {% if date_filter == 'all' %}selected{% endif %}>All Time</option>
+                <option value="today" {% if date_filter == 'today' %}selected{% endif %}>Today</option>
+                <option value="week" {% if date_filter == 'week' %}selected{% endif %}>Last 7 Days</option>
+                <option value="month" {% if date_filter == 'month' %}selected{% endif %}>Last 30 Days</option>
+            </select>
+        </div>
+
+        <div>
+            <label class="block text-sm font-semibold text-gray-700 mb-2">
+                <i class="bi bi-wallet2 mr-1.5"></i>Payment Method
+            </label>
+            <select name="payment" class="w-full px-3 py-2.5 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-[#7b3b3a] text-sm bg-white font-medium">
+                <option value="all" {% if payment_filter == 'all' %}selected{% endif %}>All Methods</option>
+                <option value="gcash" {% if payment_filter == 'gcash' %}selected{% endif %}>GCash</option>
+                <option value="paymaya" {% if payment_filter == 'paymaya' %}selected{% endif %}>PayMaya</option>
+                <option value="onsite" {% if payment_filter == 'onsite' %}selected{% endif %}>Pay Onsite</option>
+            </select>
+        </div>
+    </div>
+
+    <div class="flex justify-end gap-2 mt-6">
+        <a href="{% url 'orders:staff_orders' %}" class="inline-flex items-center px-4 py-2.5 border border-gray-300 rounded-md text-sm text-gray-700 font-medium hover:bg-gray-50 transition">
+            <i class="bi bi-arrow-counterclockwise mr-1.5"></i>Clear Filters
+        </a>
+        <a href="{% url 'orders:export_orders_csv' %}?search={{ search_query }}&status={{ status_filter }}&date={{ date_filter }}&payment={{ payment_filter }}" 
+           class="inline-flex items-center px-6 py-2.5 bg-green-600 hover:bg-green-700 text-white rounded-md text-sm font-bold transition shadow-sm">
+            <i class="bi bi-download mr-1.5"></i>Export to CSV
+        </a>
+        <button type="submit" class="inline-flex items-center px-6 py-2.5 bg-[#7b3b3a] hover:bg-[#69302f] text-white rounded-md text-sm font-bold transition shadow-sm">
+            <i class="bi bi-funnel mr-1.5"></i>Apply Filters
+        </button>
+    </div>
+</form>
+
+<!-- Orders Table -->
+<div class="bg-white rounded-lg shadow-sm overflow-hidden">
+    <div class="px-6 py-4 border-b border-gray-200">
+        <h2 class="text-lg font-semibold text-gray-800">
+            Orders List
+            <span class="text-sm font-normal text-gray-500 ml-2">({{ orders.paginator.count }} total)</span>
+        </h2>
+    </div>
+
+    <div class="overflow-x-auto">
+        <table class="w-full">
+            <thead class="bg-gray-50 border-b border-gray-200">
+                <tr>
+                    <th class="px-6 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">Order ID</th>
+                    <th class="px-6 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">Customer</th>
+                    <th class="px-6 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">Date</th>
+                    <th class="px-6 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">Items</th>
+                    <th class="px-6 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">Total</th>
+                    <th class="px-6 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">Payment</th>
+                    <th class="px-6 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">Status</th>
+                    <th class="px-6 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">Actions</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-gray-200">
+                {% for order in orders %}
+                <tr class="hover:bg-blue-50 transition">
+                    <td class="px-6 py-4 whitespace-nowrap">
+                        <div class="text-sm font-bold text-[#7b3b3a]">{{ order.order_ref }}</div>
+                        <div class="text-xs text-gray-400">{{ order.transaction_id|truncatechars:12 }}</div>
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap">
+                        <div class="text-sm font-medium text-gray-900">{{ order.user.first_name }} {{ order.user.last_name }}</div>
+                        <div class="text-xs text-gray-500">{{ order.user.email }}</div>
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap">
+                        <div class="text-sm text-gray-800 font-medium">{{ order.created_at|date:"M d, Y" }}</div>
+                        <span class="text-xs text-gray-500">{{ order.created_at|date:"h:i A" }}</span>
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-700">
+                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-blue-100 text-blue-800">
+                            {{ order.items.count }} item{{ order.items.count|pluralize }}
+                        </span>
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm font-bold text-[#7b3b3a]">
+                        ₱{{ order.total_amount|floatformat:2 }}
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm">
+                        <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium
+                            {% if order.payment_method == 'gcash' %}bg-blue-100 text-blue-800
+                            {% elif order.payment_method == 'paymaya' %}bg-purple-100 text-purple-800
+                            {% elif order.payment_method == 'onsite' %}bg-orange-100 text-orange-800
+                            {% endif %}">
+                            <i class="bi bi-{% if order.payment_method == 'gcash' %}wallet2{% elif order.payment_method == 'paymaya' %}credit-card-2-front{% else %}building{% endif %} mr-1.5"></i>
+                            {{ order.get_payment_method_display|truncatechars:15 }}
+                        </span>
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap">
+                        <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold
+                            {% if order.status == 'pending' %}bg-yellow-100 text-yellow-800
+                            {% elif order.status == 'processing' %}bg-blue-100 text-blue-800
+                            {% elif order.status == 'processed' %}bg-green-100 text-green-800
+                            {% elif order.status == 'cancelled' %}bg-red-100 text-red-800
+                            {% endif %}">
+                            <i class="bi bi-{% if order.status == 'pending' %}clock-history{% elif order.status == 'processing' %}arrow-repeat{% elif order.status == 'processed' %}check-circle-fill{% elif order.status == 'cancelled' %}x-circle-fill{% endif %} mr-1.5"></i>
+                            {{ order.get_status_display }}
+                        </span>
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm">
+                        <div class="flex items-center gap-1">
+                            <button onclick="viewOrderDetails('{{ order.order_ref }}')" 
+                                class="inline-flex items-center justify-center w-8 h-8 rounded-md text-blue-600 hover:bg-blue-50 transition" title="View Details">
+                                <i class="bi bi-eye text-lg"></i>
+                            </button>
+                            
+                            {% if order.status != 'cancelled' and order.status != 'processed' %}
+                            <div class="relative status-dropdown-container">
+                                <button {% if not order.payment_verified %}disabled{% else %}onclick="toggleStatusDropdown(event, '{{ order.order_ref }}')"{% endif %}
+                                    class="inline-flex items-center justify-center w-8 h-8 rounded-md {% if order.payment_verified %}text-green-600 hover:bg-green-50{% else %}text-gray-400 cursor-not-allowed{% endif %} transition" 
+                                    title="{% if order.payment_verified %}Update Status{% else %}Payment must be verified first{% endif %}">
+                                    <i class="bi bi-arrow-right-circle text-lg"></i>
+                                </button>
+                                {% if order.payment_verified %}
+                                <div id="status-dropdown-{{ order.order_ref }}" 
+                                    class="absolute right-0 mt-2 w-48 bg-white rounded-md shadow-lg border border-gray-200 hidden z-50">
+                                    <form method="post" action="{% url 'orders:update_order_status' order.order_ref %}">
+                                        {% csrf_token %}
+                                        {% if order.status == 'pending' %}
+                                        <button type="submit" name="status" value="processing" 
+                                            class="w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-blue-50 flex items-center gap-2 border-b border-gray-100 transition">
+                                            <i class="bi bi-arrow-repeat text-blue-600"></i> Mark Processing
+                                        </button>
+                                        {% elif order.status == 'processing' %}
+                                        <button type="submit" name="status" value="processed" 
+                                            class="w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-green-50 flex items-center gap-2 border-b border-gray-100 transition">
+                                            <i class="bi bi-check-circle-fill text-green-600"></i> Mark Processed
+                                        </button>
+                                        {% endif %}
+                                    </form>
+                                </div>
+                                {% endif %}
+                            </div>
+                            {% endif %}
+
+                            {% if order.status != 'cancelled' %}
+                            <button onclick="cancelOrder('{{ order.order_ref }}')" 
+                                class="inline-flex items-center justify-center w-8 h-8 rounded-md text-red-600 hover:bg-red-50 transition" title="Cancel Order">
+                                <i class="bi bi-x-circle text-lg"></i>
+                            </button>
+                            <form id="cancel-form-{{ order.order_ref }}" method="post" 
+                                action="{% url 'orders:cancel_order' order.order_ref %}" class="hidden">
+                                {% csrf_token %}
+                            </form>
+                            {% endif %}
+                        </div>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="8" class="px-6 py-12 text-center">
+                        <div class="flex flex-col items-center justify-center text-gray-500">
+                            <i class="bi bi-inbox text-5xl mb-3 opacity-30"></i>
+                            <p class="text-base font-medium">No orders found</p>
+                            <p class="text-sm mt-1">Try adjusting your filters or search criteria</p>
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <!-- Pagination -->
+    {% if orders.has_other_pages %}
+    <div class="px-6 py-4 border-t border-gray-100 bg-gradient-to-r from-gray-50 to-white">
+        <div class="flex flex-col sm:flex-row items-center justify-between gap-4">
+            <div class="text-sm text-gray-600">
+                Showing <span class="font-bold text-gray-900">{{ orders.start_index }}</span> to 
+                <span class="font-bold text-gray-900">{{ orders.end_index }}</span> of 
+                <span class="font-bold text-gray-900">{{ orders.paginator.count }}</span> total orders
+            </div>
+            <div class="flex items-center gap-1">
+                {% if orders.has_previous %}
+                <a href="?page=1{% if search_query %}&search={{ search_query }}{% endif %}{% if status_filter != 'all' %}&status={{ status_filter }}{% endif %}{% if date_filter != 'all' %}&date={{ date_filter }}{% endif %}{% if payment_filter != 'all' %}&payment={{ payment_filter }}{% endif %}"
+                   class="px-3 py-2 bg-white border border-gray-300 rounded-md text-sm text-gray-700 hover:bg-gray-50 transition font-medium" title="First page">
+                    <i class="bi bi-chevron-double-left"></i>
+                </a>
+                <a href="?page={{ orders.previous_page_number }}{% if search_query %}&search={{ search_query }}{% endif %}{% if status_filter != 'all' %}&status={{ status_filter }}{% endif %}{% if date_filter != 'all' %}&date={{ date_filter }}{% endif %}{% if payment_filter != 'all' %}&payment={{ payment_filter }}{% endif %}"
+                   class="px-3 py-2 bg-white border border-gray-300 rounded-md text-sm text-gray-700 hover:bg-gray-50 transition font-medium" title="Previous page">
+                    <i class="bi bi-chevron-left"></i>
+                </a>
+                {% else %}
+                <span class="px-3 py-2 bg-gray-100 border border-gray-200 rounded-md text-sm text-gray-400 cursor-not-allowed">
+                    <i class="bi bi-chevron-double-left"></i>
+                </span>
+                <span class="px-3 py-2 bg-gray-100 border border-gray-200 rounded-md text-sm text-gray-400 cursor-not-allowed">
+                    <i class="bi bi-chevron-left"></i>
+                </span>
+                {% endif %}
+
+                <!-- Page numbers -->
+                <div class="flex items-center gap-1 mx-2">
+                    {% for num in orders.paginator.page_range %}
+                        {% if num == orders.number %}
+                        <span class="px-4 py-2 bg-[#7b3b3a] text-white rounded-md text-sm font-bold shadow-sm">{{ num }}</span>
+                        {% elif num > orders.number|add:'-3' and num < orders.number|add:'3' %}
+                        <a href="?page={{ num }}{% if search_query %}&search={{ search_query }}{% endif %}{% if status_filter != 'all' %}&status={{ status_filter }}{% endif %}{% if date_filter != 'all' %}&date={{ date_filter }}{% endif %}{% if payment_filter != 'all' %}&payment={{ payment_filter }}{% endif %}"
+                           class="px-3 py-2 bg-white border border-gray-300 rounded-md text-sm text-gray-700 hover:bg-gray-50 transition font-medium">{{ num }}</a>
+                        {% elif num == 1 or num == orders.paginator.num_pages %}
+                        <a href="?page={{ num }}{% if search_query %}&search={{ search_query }}{% endif %}{% if status_filter != 'all' %}&status={{ status_filter }}{% endif %}{% if date_filter != 'all' %}&date={{ date_filter }}{% endif %}{% if payment_filter != 'all' %}&payment={{ payment_filter }}{% endif %}"
+                           class="px-3 py-2 bg-white border border-gray-300 rounded-md text-sm text-gray-700 hover:bg-gray-50 transition font-medium">{{ num }}</a>
+                        {% endif %}
+                    {% endfor %}
+                </div>
+
+                {% if orders.has_next %}
+                <a href="?page={{ orders.next_page_number }}{% if search_query %}&search={{ search_query }}{% endif %}{% if status_filter != 'all' %}&status={{ status_filter }}{% endif %}{% if date_filter != 'all' %}&date={{ date_filter }}{% endif %}{% if payment_filter != 'all' %}&payment={{ payment_filter }}{% endif %}"
+                   class="px-3 py-2 bg-white border border-gray-300 rounded-md text-sm text-gray-700 hover:bg-gray-50 transition font-medium" title="Next page">
+                    <i class="bi bi-chevron-right"></i>
+                </a>
+                <a href="?page={{ orders.paginator.num_pages }}{% if search_query %}&search={{ search_query }}{% endif %}{% if status_filter != 'all' %}&status={{ status_filter }}{% endif %}{% if date_filter != 'all' %}&date={{ date_filter }}{% endif %}{% if payment_filter != 'all' %}&payment={{ payment_filter }}{% endif %}"
+                   class="px-3 py-2 bg-white border border-gray-300 rounded-md text-sm text-gray-700 hover:bg-gray-50 transition font-medium" title="Last page">
+                    <i class="bi bi-chevron-double-right"></i>
+                </a>
+                {% else %}
+                <span class="px-3 py-2 bg-gray-100 border border-gray-200 rounded-md text-sm text-gray-400 cursor-not-allowed">
+                    <i class="bi bi-chevron-right"></i>
+                </span>
+                <span class="px-3 py-2 bg-gray-100 border border-gray-200 rounded-md text-sm text-gray-400 cursor-not-allowed">
+                    <i class="bi bi-chevron-double-right"></i>
+                </span>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    {% endif %}
+</div>
+
+<!-- Order Details Modal -->
+<div id="orderDetailsModal" class="hidden fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-lg shadow-xl max-w-2xl w-full max-h-[90vh] overflow-y-auto">
+        <div class="sticky top-0 bg-white border-b border-gray-200 px-6 py-4 flex items-center justify-between">
+            <h3 class="text-xl font-semibold text-gray-800">Order Details</h3>
+            <button onclick="closeOrderDetails()" class="text-gray-400 hover:text-gray-600 transition">
+                <i class="bi bi-x-lg text-xl"></i>
+            </button>
+        </div>
+
+        <div id="orderDetailsContent" class="p-6">
+            <!-- Content loaded via JavaScript -->
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+function viewOrderDetails(orderRef) {
+    const modal = document.getElementById('orderDetailsModal');
+    const content = document.getElementById('orderDetailsContent');
+    
+    // Show modal
+    modal.classList.remove('hidden');
+    content.innerHTML = '<div class="text-center py-8"><i class="bi bi-arrow-repeat animate-spin text-3xl text-gray-400"></i></div>';
+    
+    // Fetch order details
+    fetch(`/orders/staff/orders/${orderRef}/`)
+        .then(response => response.json())
+        .then(data => {
+            content.innerHTML = `
+                <div class="space-y-6">
+                    <!-- Order Header -->
+                    <div class="flex items-start justify-between">
+                        <div>
+                            <h4 class="text-lg font-semibold text-gray-800">${data.order_ref}</h4>
+                            <p class="text-sm text-gray-500">${data.created_at}</p>
+                        </div>
+                        <span class="inline-flex items-center px-3 py-1 rounded-full text-sm font-medium
+                            ${data.status_value === 'pending' ? 'bg-yellow-100 text-yellow-800' : ''}
+                            ${data.status_value === 'processing' ? 'bg-blue-100 text-blue-800' : ''}
+                            ${data.status_value === 'processed' ? 'bg-green-100 text-green-800' : ''}
+                            ${data.status_value === 'cancelled' ? 'bg-red-100 text-red-800' : ''}">
+                            ${data.status}
+                        </span>
+                    </div>
+
+                    <!-- Customer Info -->
+                    <div class="bg-gray-50 rounded-lg p-4">
+                        <h5 class="text-sm font-semibold text-gray-700 mb-2">Customer Information</h5>
+                        <div class="space-y-1 text-sm">
+                            <p class="text-gray-800"><i class="bi bi-person mr-2 text-gray-500"></i>${data.customer_name}</p>
+                            <p class="text-gray-600"><i class="bi bi-envelope mr-2 text-gray-500"></i>${data.customer_email}</p>
+                        </div>
+                    </div>
+
+                    <!-- Payment Info -->
+                    <div class="bg-gray-50 rounded-lg p-4">
+                        <h5 class="text-sm font-semibold text-gray-700 mb-2">Payment Information</h5>
+                        <div class="space-y-1 text-sm">
+                            <p class="text-gray-800"><i class="bi bi-wallet2 mr-2 text-gray-500"></i>${data.payment_method}</p>
+                            <p class="text-gray-600"><i class="bi bi-hash mr-2 text-gray-500"></i>Transaction: ${data.transaction_id}</p>
+                            ${data.payment_verified ? `
+                                <p class="text-green-600 flex items-center gap-2 mt-2">
+                                    <i class="bi bi-check-circle-fill"></i>
+                                    Payment Verified ${data.verified_by ? 'by ' + data.verified_by : ''}
+                                </p>
+                            ` : data.payment_method_value === 'gcash' && data.payment_receipt_url ? `
+                                <p class="text-yellow-600 flex items-center gap-2 mt-2">
+                                    <i class="bi bi-clock-history"></i>
+                                    Pending Verification
+                                </p>
+                            ` : ''}
+                        </div>
+                    </div>
+
+                    <!-- Payment Receipt (for GCash, PayMaya, Pay Onsite) -->
+                    ${data.payment_receipt_url ? `
+                    <div class="bg-gray-50 rounded-lg p-4 border border-gray-200">
+                        <h5 class="text-sm font-semibold text-gray-700 mb-3">
+                            <i class="bi bi-receipt mr-1.5"></i>Payment Receipt
+                        </h5>
+                        <div class="space-y-3">
+                            <img src="${data.payment_receipt_url}" alt="Payment Receipt" class="max-w-full rounded-md border border-gray-300 cursor-pointer hover:shadow-lg transition" onclick="window.open('${data.payment_receipt_url}', '_blank')" />
+                            <p class="text-xs text-gray-500 text-center">Click image to view full size</p>
+                            
+                            ${!data.payment_verified && data.status_value === 'pending' ? `
+                            <div class="grid grid-cols-2 gap-2 pt-3">
+                                <form method="post" action="/orders/staff/verify-payment/${data.order_ref}/">
+                                    <input type="hidden" name="csrfmiddlewaretoken" value="${document.querySelector('[name=csrfmiddlewaretoken]').value}">
+                                    <input type="hidden" name="action" value="approve">
+                                    <button type="submit" class="w-full bg-green-500 hover:bg-green-600 text-white px-4 py-2 rounded-md text-sm font-bold flex items-center justify-center gap-2 transition shadow-sm">
+                                        <i class="bi bi-check-circle-fill"></i> Approve
+                                    </button>
+                                </form>
+                                <form method="post" action="/orders/staff/verify-payment/${data.order_ref}/">
+                                    <input type="hidden" name="csrfmiddlewaretoken" value="${document.querySelector('[name=csrfmiddlewaretoken]').value}">
+                                    <input type="hidden" name="action" value="reject">
+                                    <button type="submit" onclick="return confirm('Reject this payment? This will cancel the order.')" class="w-full bg-red-500 hover:bg-red-600 text-white px-4 py-2 rounded-md text-sm font-bold flex items-center justify-center gap-2 transition shadow-sm">
+                                        <i class="bi bi-x-circle-fill"></i> Reject
+                                    </button>
+                                </form>
+                            </div>
+                            ` : ''}
+                        </div>
+                    </div>
+                    ` : ''}
+
+                    <!-- Order Items -->
+                    <div>
+                        <h5 class="text-sm font-semibold text-gray-700 mb-3">Order Items</h5>
+                        <div class="space-y-2">
+                            ${data.items.map(item => `
+                                <div class="flex justify-between items-center p-3 bg-gray-50 rounded-lg">
+                                    <div>
+                                        <p class="text-sm font-medium text-gray-800">${item.name}</p>
+                                        <p class="text-xs text-gray-500">Qty: ${item.quantity} × ₱${item.unit_price.toFixed(2)}</p>
+                                    </div>
+                                    <p class="text-sm font-semibold text-gray-800">₱${item.line_total.toFixed(2)}</p>
+                                </div>
+                            `).join('')}
+                        </div>
+                    </div>
+
+                    <!-- Total -->
+                    <div class="border-t border-gray-200 pt-4">
+                        <div class="flex justify-between items-center">
+                            <p class="text-lg font-semibold text-gray-800">Total Amount</p>
+                            <p class="text-2xl font-bold text-[#7b3b3a]">₱${data.total_amount.toFixed(2)}</p>
+                        </div>
+                    </div>
+                </div>
+            `;
+        })
+        .catch(error => {
+            content.innerHTML = '<div class="text-center py-8 text-red-600"><i class="bi bi-exclamation-triangle text-3xl mb-2"></i><p>Error loading order details</p></div>';
+        });
+}
+
+function closeOrderDetails() {
+    document.getElementById('orderDetailsModal').classList.add('hidden');
+}
+
+// Status dropdown toggle
+let currentOpenDropdown = null;
+
+function toggleStatusDropdown(event, orderRef) {
+    event.stopPropagation();
+    const dropdown = document.getElementById(`status-dropdown-${orderRef}`);
+    
+    // Close previously open dropdown
+    if (currentOpenDropdown && currentOpenDropdown !== dropdown) {
+        currentOpenDropdown.classList.add('hidden');
+    }
+    
+    // Toggle current dropdown
+    dropdown.classList.toggle('hidden');
+    currentOpenDropdown = dropdown.classList.contains('hidden') ? null : dropdown;
+}
+
+// Cancel order with confirmation
+function cancelOrder(orderRef) {
+    if (confirm('Are you sure you want to cancel this order? This action cannot be undone.')) {
+        document.getElementById(`cancel-form-${orderRef}`).submit();
+    }
+}
+
+// Close dropdowns when clicking outside
+document.addEventListener('click', function(e) {
+    if (currentOpenDropdown && !e.target.closest('.status-dropdown-container')) {
+        currentOpenDropdown.classList.add('hidden');
+        currentOpenDropdown = null;
+    }
+});
+
+// Close modal on outside click
+document.getElementById('orderDetailsModal').addEventListener('click', function(e) {
+    if (e.target === this) {
+        closeOrderDetails();
+    }
+});
+
+// Close modal on Escape key
+document.addEventListener('keydown', function(e) {
+    if (e.key === 'Escape') {
+        closeOrderDetails();
+        if (currentOpenDropdown) {
+            currentOpenDropdown.classList.add('hidden');
+            currentOpenDropdown = null;
+        }
+    }
+});
+</script>
+{% endblock %}

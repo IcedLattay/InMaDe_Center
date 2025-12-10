@@ -1,6 +1,7 @@
 from django.shortcuts import render, get_object_or_404, redirect
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
+from django.http import JsonResponse
 from .models import Cart, CartItem
 from catalog.models import Product
 
@@ -26,6 +27,9 @@ def cart_view(request):
 @login_required
 def add_to_cart(request, product_id):
     """Add product to cart with specified quantity"""
+    # Check if AJAX/HTMX request
+    is_ajax = request.headers.get('X-Requested-With') == 'XMLHttpRequest' or request.headers.get('HX-Request')
+    
     product = get_object_or_404(Product, id=product_id, is_active=True)
     
     # Get quantity from POST or default to 1
@@ -35,6 +39,11 @@ def add_to_cart(request, product_id):
             quantity = 1
         # Check if quantity exceeds available stock
         if quantity > product.stock:
+            if is_ajax:
+                return JsonResponse({
+                    'success': False,
+                    'message': f'Only {product.stock} units available in stock'
+                })
             messages.error(request, f'Only {product.stock} units available in stock')
             return redirect('catalog:catalog')
     except (ValueError, TypeError):
@@ -56,6 +65,11 @@ def add_to_cart(request, product_id):
         # Update quantity, but check stock availability
         new_quantity = cart_item.quantity + quantity
         if new_quantity > product.stock:
+            if is_ajax:
+                return JsonResponse({
+                    'success': False,
+                    'message': f'Cannot add more. Only {product.stock} units available in stock'
+                })
             messages.error(request, f'Cannot add more. Only {product.stock} units available in stock')
             # Redirect back to catalog to preserve filters/search
             referer = request.META.get('HTTP_REFERER', '')
@@ -64,12 +78,26 @@ def add_to_cart(request, product_id):
             return redirect('catalog:catalog')
         cart_item.quantity = new_quantity
         cart_item.save()
-        messages.success(request, f'Updated quantity for {product.name} to {cart_item.quantity}')
+        message = f'Updated {product.name} quantity to {cart_item.quantity} in cart'
     else:
-        messages.success(request, f'{product.name} ({quantity}) added to cart')
+        message = f'{product.name} ({quantity}) added to cart successfully!'
     
-    # Redirect to cart page to show the added item
-    return redirect('cart:cart')
+    # Return JSON response for AJAX requests
+    if is_ajax:
+        return JsonResponse({
+            'success': True,
+            'message': message,
+            'cart_count': cart.total_items,
+            'product_name': product.name,
+            'quantity': cart_item.quantity
+        })
+    
+    # Traditional redirect for non-AJAX requests
+    messages.success(request, message)
+    referer = request.META.get('HTTP_REFERER', '')
+    if referer:
+        return redirect(referer)
+    return redirect('catalog:catalog')
 
 
 @login_required
