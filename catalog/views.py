@@ -5,6 +5,7 @@ from django.utils.text import slugify
 from django.core.paginator import Paginator, EmptyPage, PageNotAnInteger
 from django.http import JsonResponse
 from .models import Product, Category, Department
+from accounts.decorators import staff_required
 
 
 def _ensure_default_products():
@@ -71,6 +72,56 @@ def _ensure_default_products():
             'department': sci_dept
         }
     )
+    
+# Logs view for catalog
+from django.http import HttpResponse
+from django.db.models import Count
+from .models import CatalogLog
+from django.core.paginator import Paginator
+
+@staff_required
+def logs(request):
+    # Get filter parameters
+    search_query = request.GET.get('search', '').strip()
+    action_filter = request.GET.get('action', 'all').lower()
+    
+    # Get all logs
+    logs = CatalogLog.objects.select_related('staff_user', 'product').all()
+    
+    # Apply search filter
+    if search_query:
+        logs = logs.filter(
+            Q(product_name__icontains=search_query) |
+            Q(staff_user__username__icontains=search_query)
+        )
+    
+    # Apply action filter
+    if action_filter in ['added', 'edited', 'deleted']:
+        logs = logs.filter(action=action_filter)
+    
+    # Calculate KPIs
+    total_logs = CatalogLog.objects.count()
+    added_count = CatalogLog.objects.filter(action='added').count()
+    edited_count = CatalogLog.objects.filter(action='edited').count()
+    deleted_count = CatalogLog.objects.filter(action='deleted').count()
+    
+    # Pagination
+    paginator = Paginator(logs, 20)  # 20 logs per page
+    page = request.GET.get('page', 1)
+    logs_page = paginator.get_page(page)
+    
+    context = {
+        'logs': logs_page,
+        'total_logs': total_logs,
+        'added_count': added_count,
+        'edited_count': edited_count,
+        'deleted_count': deleted_count,
+        'search_query': search_query,
+        'action_filter': action_filter,
+        'active_page': 'catalog_logs',
+    }
+    
+    return render(request, 'staff/catalog_logs.html', context)
 
 
 @login_required

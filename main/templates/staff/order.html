@@ -15,94 +15,11 @@
             // Redirect to login page if user tries to go back
             window.location.href = "{% url 'accounts:login' %}";
         };
-    }
-    </script>
-</head>
-<body class="bg-gray-100 font-sans">
+    {% extends 'staff/base.html' %}
 
-<!-- Topbar -->
-<header class="bg-[#7b3b3a] text-white flex justify-between items-center px-6 py-3 shadow-md">
-    <div class="flex items-center space-x-2">
-        <span class="font-bold text-lg">IMD</span>
-        <span class="text-sm opacity-90">InMaDe Center - Staff Panel</span>
-    </div>
-    <div class="flex items-center space-x-4">
-        <button class="relative"><i class="bi bi-bell text-xl"></i></button>
-        <button class="flex items-center space-x-2 px-3 py-1 rounded-md transition duration-200 hover:bg-[#69302f] hover:text-white focus:outline-none">
-            <a href="{% url 'accounts:logout' %}">
-                <i class="bi bi-box-arrow-right text-lg"></i>
-                <span>Logout</span>
-            </a>
-        </button>
-    </div>
-</header>
+    {% block title %}Order Management{% endblock %}
 
-<!-- Layout -->
-<div class="flex h-screen overflow-hidden">
-
-    <!-- Sidebar -->
-        <aside class="w-64 bg-white shadow-md">
-            <nav class="p-4 space-y-2 text-gray-700">
-        
-                <a href="{% url 'dashboard:staff_dashboard' %}"
-                    class="flex items-center gap-3 px-4 py-2 rounded-md hover:bg-gray-100">
-                    <i class="bi bi-box"></i><span class="ml-2">Dashboard</span>
-                </a>
-        
-                <a href="{% url 'catalog:logs' %}"
-                    class="flex items-center gap-3 px-4 py-2 rounded-md hover:bg-gray-100">
-                    <i class="bi bi-journal-text"></i><span class="ml-2">Catalog Logs</span>
-                </a>
-        
-                <a href="{% url 'products:management' %}"
-                    class="flex items-center gap-3 px-4 py-2 rounded-md hover:bg-gray-100">
-                    <i class="bi bi-box-seam"></i><span class="ml-2">Product Management</span>
-                </a>
-        
-                <a href="{% url 'orders:staff_orders' %}"
-                    class="flex items-center gap-3 px-4 py-2 rounded-md bg-[#7b3b3a] text-white">
-                    <i class="bi bi-card-checklist"></i><span class="ml-2">Order Management</span>
-                </a>
-        
-                <a href="{% url 'orders:staff_claim' %}"
-                    class="flex items-center gap-3 px-4 py-2 rounded-md hover:bg-gray-100">
-                    <i class="bi bi-qr-code-scan"></i><span class="ml-2">Claim Verification</span>
-                </a>
-        
-                <a href="{% url 'claims:logs' %}"
-                    class="flex items-center gap-3 px-4 py-2 rounded-md hover:bg-gray-100">
-                    <i class="bi bi-file-earmark-text"></i><span class="ml-2">Claim Logs</span>
-                </a>
-        
-                <a href="{% url 'reports:overview' %}"
-                    class="flex items-center gap-3 px-4 py-2 rounded-md hover:bg-gray-100">
-                    <i class="bi bi-clipboard-data"></i><span class="ml-2">Reports</span>
-                </a>
-        
-            </nav>
-        </aside>
-
-    <!-- Main Content -->
-    <main class="flex-1 p-6 overflow-y-auto">
-
-        <h1 class="text-xl font-semibold mb-4">Order Management</h1>
-
-        <!-- KPIs -->
-        <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
-            <div class="bg-white rounded-lg shadow-sm p-4 text-center">
-                <p class="text-sm text-gray-600 mb-1">Pending Orders</p>
-                <p class="text-2xl font-semibold text-yellow-500">{{ pending_orders }}</p>
-            </div>
-            <div class="bg-white rounded-lg shadow-sm p-4 text-center">
-                <p class="text-sm text-gray-600 mb-1">Processed Orders</p>
-                <p class="text-2xl font-semibold text-blue-600">{{ processed_orders }}</p>
-            </div>
-            <div class="bg-white rounded-lg shadow-sm p-4 text-center">
-                <p class="text-sm text-gray-600 mb-1">Claimed Orders</p>
-                <p class="text-2xl font-semibold text-green-600">{{ claimed_orders }}</p>
-            </div>
-            <div class="bg-white rounded-lg shadow-sm p-4 text-center">
-                <p class="text-sm text-gray-600 mb-1">Total Revenue</p>
+    {% block content %}
                 <p class="text-2xl font-semibold text-[#7b3b3a]">₱{{ total_revenue }}</p>
             </div>
         </div>
@@ -173,8 +90,4 @@
         <p class="text-gray-500">No orders found.</p>
         {% endfor %}
 
-    </main>
-</div>
-
-</body>
-</html>
+{% endblock %}

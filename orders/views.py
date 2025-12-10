@@ -5,10 +5,7 @@ import re
 from .models import Order, OrderItem
 from cart.models import Cart, CartItem
 from django.db.models import F, Sum, DecimalField, ExpressionWrapper
-
-def staff_required(view_func):
-    """Decorator to require staff login"""
-    return user_passes_test(lambda u: u.is_staff, login_url='accounts:login')(view_func)
+from accounts.decorators import staff_required
 
 
 @login_required
@@ -128,6 +125,7 @@ def staff_orders(request):
         'total_revenue': total_revenue,
         'search_query': search_query,
         'status_filter': status_filter,
+        'active_page': 'orders',
     }
 
     return render(request, 'staff/order.html', context)
@@ -190,6 +188,7 @@ def staff_claim(request):
         'recent_claims': recent_claims,
         'order_id': order_ref_input,
         'receipt_ref': receipt_ref_input,
+        'active_page': 'claim',
     }
 
     return render(request, 'staff/claim.html', context)

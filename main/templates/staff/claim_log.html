@@ -1,82 +1,11 @@
-<!doctype html>
-<html lang="en">
+{% extends 'staff/base.html' %}
 
-<head>
-    <meta charset="utf-8" />
-    <meta name="viewport"
-        content="width=device-width,initial-scale=1" />
-    <title>Claim Logs - Staff Panel</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <link rel="stylesheet"
-        href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" />
-</head>
+{% block title %}Claim Logs{% endblock %}
 
-<body class="bg-gray-100 font-sans text-gray-800">
+{% block content %}
 
-    <!-- Topbar -->
-    <header class="bg-[#7b3b3a] text-white flex items-center justify-between px-6 py-3 shadow-md">
-        <div class="flex items-center gap-3">
-            <span class="font-bold text-lg">IMD</span>
-            <span class="text-sm opacity-90">InMaDe Center - Staff Panel</span>
-        </div>
-        <div class="flex items-center gap-4">
-            <button class="p-1"><i class="bi bi-bell text-xl"></i></button>
-            <a href="#"
-                class="flex items-center gap-2 px-3 py-1 rounded-md hover:bg-[#69302f]">
-                <i class="bi bi-box-arrow-right text-lg"></i>
-                <span class="text-sm">Logout</span>
-            </a>
-        </div>
-    </header>
-
-    <div class="flex h-screen overflow-hidden">
-
-        <!-- Sidebar -->
-       <aside class="w-64 bg-white shadow-md">
-            <nav class="p-4 space-y-2 text-gray-700">
-
-                <a href="{% url 'dashboard:staff_dashboard' %}"
-                    class="flex items-center gap-3 px-4 py-2 rounded-md hover:bg-gray-100">
-                    <i class="bi bi-box"></i><span class="ml-2">Dashboard</span>
-                </a>
-
-                <a href="{% url 'catalog:logs' %}"
-                    class="flex items-center gap-3 px-4 py-2 rounded-md hover:bg-gray-100">
-                    <i class="bi bi-journal-text"></i><span class="ml-2">Catalog Logs</span>
-                </a>
-
-                <a href="{% url 'products:management' %}"
-                    class="flex items-center gap-3 px-4 py-2 rounded-md hover:bg-gray-100">
-                    <i class="bi bi-box-seam"></i><span class="ml-2">Product Management</span>
-                </a>
-
-                <a href="{% url 'orders:staff_orders' %}"
-                    class="flex items-center gap-3 px-4 py-2 rounded-md hover:bg-gray-100">
-                    <i class="bi bi-card-checklist"></i><span class="ml-2">Order Management</span>
-                </a>
-
-                <a href="{% url 'orders:staff_claim' %}"
-                    class="flex items-center gap-3 px-4 py-2 rounded-md hover:bg-gray-100">
-                    <i class="bi bi-qr-code-scan"></i><span class="ml-2">Claim Verification</span>
-                </a>
-
-                <a href="{% url 'claims:logs' %}"
-                    class="flex items-center gap-3 px-4 py-2 rounded-md bg-[#7b3b3a] text-white">
-                    <i class="bi bi-file-earmark-text"></i><span class="ml-2">Claim Logs</span>
-                </a>
-
-                <a href="{% url 'reports:overview' %}"
-                    class="flex items-center gap-3 px-4 py-2 rounded-md hover:bg-gray-100">
-                    <i class="bi bi-clipboard-data"></i><span class="ml-2">Reports</span>
-                </a>
-            </nav>
-        </aside>
-
-        <!-- Main -->
-        <main class="flex-1 p-6 overflow-y-auto">
-
-                <h1 class="text-2xl font-semibold mb-1">Claim Transaction Logs</h1>
-                <p class="text-sm text-gray-500 mb-6">View and manage claim transactions recorded in the system</p>
+        <h1 class="text-2xl font-semibold mb-1">Claim Transaction Logs</h1>
+        <p class="text-sm text-gray-500 mb-6">View and manage claim transactions recorded in the system</p>
 
                 <!-- KPI Row -->
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
@@ -145,9 +74,4 @@
                     </div>
                 </div>
 
-        </main>
-    </div>
-
-</body>
-
-</html>
+{% endblock %}

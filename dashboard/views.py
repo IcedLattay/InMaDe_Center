@@ -3,7 +3,7 @@ from django.contrib.auth.decorators import login_required
 from orders.models import Order, OrderItem
 from django.db.models import Sum, F, DecimalField, ExpressionWrapper
 from cart.models import Cart
-
+from accounts.decorators import staff_required
 
 
 @login_required
@@ -45,7 +45,7 @@ def student_dashboard(request):
     })
 
 
-@login_required
+@staff_required
 def staff_dashboard(request):
     # Orders stats
     pending_orders = Order.objects.filter(status='pending').count()
@@ -69,6 +69,7 @@ def staff_dashboard(request):
         'claimed_orders': claimed_orders,
         'total_revenue': total_revenue,
         'recent_orders': recent_orders,
+        'active_page': 'dashboard',
     }
 
     return render(request, 'staff/dashboard.html', context)
