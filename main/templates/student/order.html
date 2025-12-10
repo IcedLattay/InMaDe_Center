@@ -342,8 +342,19 @@
                 </div>
 
                 <div class="mb-2">
-                    <h2 class="font-semibold text-gray-800 text-sm">Order #{{ order.order_number }}</h2>
-                    <p class="text-sm text-gray-500">{{ order.created_at|date:"F d, Y" }} at {{ order.created_at|date:"h:i A" }}</p>
+                    <div class="flex items-center justify-between mb-2">
+                        <div class="flex items-center gap-3">   
+                            {% if order.transaction_id %}
+                            <div class="flex items-center gap-1">
+                                <span class="text-xs text-gray-500 font-medium">Transaction ID:</span>
+                                <span class="text-sm font-bold text-[#7b3b3a]">{{ order.transaction_id }}</span>
+                            </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                    <p class="text-xs text-gray-500 mt-1">
+                        <i class="bi bi-calendar"></i> {{ order.created_at|date:"F d, Y" }} at {{ order.created_at|date:"h:i A" }}
+                    </p>
                     
                     {% if order.status == 'processed' and order.claim_token %}
                         {% if order.is_claimed %}
@@ -385,8 +396,8 @@
                             View Receipt
                         {% endif %}
                     </button>
-                    {% if order.status == 'processed' and order.claim_token %}
-                    <button @click="openQR['order_{{ order.id }}'] = true"
+                    {% if order.status == 'processed' and order.claim_token and not order.is_claimed %}
+                    <button @click="openQR['order_{{ order.id }}'] = true; setTimeout(() => generateQRCode('{{ order.id }}', '{{ order.claim_token }}'), 100)"
                         class="flex items-center justify-center border border-teal-300 bg-teal-50 hover:bg-teal-100 transition text-teal-700 text-sm py-2 rounded-md w-full">
                         <i class="bi bi-qr-code mr-2"></i> Show Claim QR
                     </button>
@@ -422,10 +433,6 @@
 
                         <!-- Receipt Info -->
                         <div class="text-sm text-gray-700 space-y-1">
-                            <div class="flex justify-between">
-                                <span>Order ID</span>
-                                <span>{{ order.order_number }}</span>
-                            </div>
                             <div class="flex justify-between">
                                 <span>Date</span>
                                 <span>{{ order.created_at|date:"F d, Y" }} at {{ order.created_at|date:"h:i A" }}</span>
@@ -560,10 +567,6 @@
                                 </div>
                             </div>
                             
-                            <!-- Order Number Badge -->
-                            <div class="inline-block bg-white/20 backdrop-blur-sm px-3 py-1 rounded-full">
-                                <span class="text-xs font-semibold">Order #{{ order.order_number }}</span>
-                            </div>
                         </div>
 
                         <div class="p-6">
@@ -717,30 +720,69 @@
             }
         }
 
-        // Generate QR codes for all orders when modals open
-        document.addEventListener('alpine:initialized', () => {
-            {% for order in orders %}
-            {% if order.status == 'processed' and order.claim_token %}
-            // Generate QR code when modal is opened
-            const checkAndGenerateQR_{{ order.id }} = setInterval(function() {
-                const qrElement = document.getElementById('qrcode_modal_{{ order.id }}');
-                if (qrElement && qrElement.offsetParent !== null && !qrElement.hasChildNodes()) {
+        // Store QR code generation function globally
+        const generatedQRCodes = new Set();
+
+        function generateQRCode(orderId, token) {
+            if (generatedQRCodes.has(orderId)) {
+                return; // Already generated
+            }
+            
+            const qrElement = document.getElementById('qrcode_modal_' + orderId);
+            if (qrElement && !qrElement.hasChildNodes()) {
+                try {
                     new QRCode(qrElement, {
-                        text: '{{ order.claim_token }}',
+                        text: token,
                         width: 256,
                         height: 256,
                         colorDark: '#7b3b3a',
                         colorLight: '#ffffff',
                         correctLevel: QRCode.CorrectLevel.H
                     });
-                    clearInterval(checkAndGenerateQR_{{ order.id }});
+                    generatedQRCodes.add(orderId);
+                } catch (error) {
+                    console.error('Error generating QR code for order ' + orderId + ':', error);
                 }
-            }, 100);
-            
-            // Clear interval after 5 seconds to prevent memory leak
-            setTimeout(function() {
-                clearInterval(checkAndGenerateQR_{{ order.id }});
-            }, 5000);
+            }
+        }
+
+        // Watch for modal opens using Alpine.js watch
+        document.addEventListener('DOMContentLoaded', function() {
+            {% for order in orders %}
+            {% if order.status == 'processed' and order.claim_token %}
+            // Setup QR code generation for order {{ order.id }}
+            const setupQRWatch_{{ order.id }} = function() {
+                const modalElement = document.querySelector('[x-show="openQR[\'order_{{ order.id }}\']"]');
+                if (modalElement) {
+                    // Use a MutationObserver to detect when modal becomes visible
+                    const observer = new MutationObserver(function(mutations) {
+                        mutations.forEach(function(mutation) {
+                            // Check if display style has changed
+                            const style = window.getComputedStyle(modalElement);
+                            if (style.display !== 'none') {
+                                generateQRCode('{{ order.id }}', '{{ order.claim_token }}');
+                                // Optional: disconnect after first generation
+                                // observer.disconnect();
+                            }
+                        });
+                    });
+                    
+                    observer.observe(modalElement, {
+                        attributes: true,
+                        attributeFilter: ['style']
+                    });
+                }
+            };
+            setTimeout(setupQRWatch_{{ order.id }}, 100);
+            {% endif %}
+            {% endfor %}
+        });
+
+        // Also generate QR codes immediately on page load for any visible modals
+        window.addEventListener('load', function() {
+            {% for order in orders %}
+            {% if order.status == 'processed' and order.claim_token %}
+            generateQRCode('{{ order.id }}', '{{ order.claim_token }}');
             {% endif %}
             {% endfor %}
         });
