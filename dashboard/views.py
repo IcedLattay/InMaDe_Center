@@ -19,13 +19,19 @@ def student_dashboard(request):
         defaults={'is_active': True}
     )
     
+    # Get or create profile for the user
+    from accounts.models import Profile
+    profile, created = Profile.objects.get_or_create(user=request.user)
+    
     # Get user's orders statistics
     user_orders = Order.objects.filter(user=request.user)
-    pending_orders = user_orders.filter(status='pending').count()
-    completed_orders = user_orders.filter(status__in=['claimed']).count()
+    # Pending orders: status is pending or processing (not yet ready to claim)
+    pending_orders = user_orders.filter(status__in=['pending', 'processing']).count()
+    # Completed orders: orders that have been claimed
+    completed_orders = user_orders.filter(is_claimed=True).count()
     
     # Calculate total spent (only for claimed orders)
-    claimed_orders = user_orders.filter(status='claimed').prefetch_related('items')
+    claimed_orders = user_orders.filter(is_claimed=True).prefetch_related('items')
     total_spent = sum(
         item.unit_price * item.quantity
         for order in claimed_orders
