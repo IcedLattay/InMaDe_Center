@@ -85,6 +85,8 @@ def logs(request):
     # Get filter parameters
     search_query = request.GET.get('search', '').strip()
     action_filter = request.GET.get('action', 'all').lower()
+    category_filter = request.GET.get('category', '').strip()
+    department_filter = request.GET.get('department', '').strip()
     
     # Get all logs ordered by creation date
     logs_qs = CatalogLog.objects.select_related('staff_user', 'product').order_by('-created_at')
@@ -99,6 +101,14 @@ def logs(request):
     # Apply action filter
     if action_filter in ['added', 'edited', 'deleted']:
         logs_qs = logs_qs.filter(action=action_filter)
+    
+    # Apply category filter
+    if category_filter:
+        logs_qs = logs_qs.filter(product__category__slug=category_filter)
+    
+    # Apply department filter
+    if department_filter:
+        logs_qs = logs_qs.filter(product__department__slug=department_filter)
     
     # Calculate KPIs
     total_logs = CatalogLog.objects.count()
@@ -138,6 +148,10 @@ def logs(request):
         'deleted_count': deleted_count,
         'search_query': search_query,
         'action_filter': action_filter,
+        'category_filter': category_filter,
+        'department_filter': department_filter,
+        'categories': Category.objects.all(),
+        'departments': Department.objects.all(),
         'active_page': 'catalog_logs',
     }
     
