@@ -271,18 +271,47 @@ def forgot_password_page(request):
     return render(request, "accounts/forgot-password.html")
 
 def admin_login(request):
+    """Admin login view with improved validation and security"""
     if request.method == "POST":
-        username = request.POST["username"]
-        password = request.POST["password"]
-
-        user = authenticate(request, username=username, password=password)
-
-        if user and user.is_staff:   # only staff can login
-            login(request, user)
-            return redirect("main:admin_dashboard")
-
+        username = request.POST.get("username", "").strip()
+        password = request.POST.get("password", "")
+        
+        # Validate inputs
+        error_message = None
+        
+        if not username:
+            error_message = "Username is required"
+        elif not password:
+            error_message = "Password is required"
+        elif len(password) < 8:
+            error_message = "Invalid credentials"
+        
+        if error_message:
+            return render(request, "staff/admin_login.html", {
+                "error": error_message
+            })
+        
+        try:
+            # Authenticate user
+            user = authenticate(request, username=username, password=password)
+            
+            if user is not None:
+                # Check if user is staff
+                if user.is_staff and user.is_active:
+                    login(request, user)
+                    return redirect("main:admin_dashboard")
+                else:
+                    error_message = "This account does not have admin privileges"
+            else:
+                error_message = "Invalid username or password"
+                
+        except Exception as e:
+            print(f"Admin login error: {str(e)}")
+            error_message = "An error occurred during login. Please try again."
+        
         return render(request, "staff/admin_login.html", {
-            "error": "Invalid admin credentials"
+            "error": error_message,
+            "username": username  # Preserve username for UX
         })
 
     return render(request, "staff/admin_login.html")
