@@ -78,6 +78,7 @@ from django.http import HttpResponse
 from django.db.models import Count
 from .models import CatalogLog
 from django.core.paginator import Paginator
+import json
 
 @staff_required
 def logs(request):
@@ -85,19 +86,19 @@ def logs(request):
     search_query = request.GET.get('search', '').strip()
     action_filter = request.GET.get('action', 'all').lower()
     
-    # Get all logs
-    logs = CatalogLog.objects.select_related('staff_user', 'product').all()
+    # Get all logs ordered by creation date
+    logs_qs = CatalogLog.objects.select_related('staff_user', 'product').order_by('-created_at')
     
     # Apply search filter
     if search_query:
-        logs = logs.filter(
+        logs_qs = logs_qs.filter(
             Q(product_name__icontains=search_query) |
             Q(staff_user__username__icontains=search_query)
         )
     
     # Apply action filter
     if action_filter in ['added', 'edited', 'deleted']:
-        logs = logs.filter(action=action_filter)
+        logs_qs = logs_qs.filter(action=action_filter)
     
     # Calculate KPIs
     total_logs = CatalogLog.objects.count()
@@ -106,9 +107,28 @@ def logs(request):
     deleted_count = CatalogLog.objects.filter(action='deleted').count()
     
     # Pagination
-    paginator = Paginator(logs, 20)  # 20 logs per page
+    paginator = Paginator(logs_qs, 20)  # 20 logs per page
     page = request.GET.get('page', 1)
     logs_page = paginator.get_page(page)
+    
+    # Parse JSON details for better template display
+    for log in logs_page:
+        if log.details:
+            try:
+                parsed = json.loads(log.details)
+                if log.action == 'edited' and 'changes' in parsed:
+                    log.formatted_details = '\n'.join(parsed['changes'])
+                else:
+                    # Format as key-value pairs
+                    formatted = []
+                    for key, value in parsed.items():
+                        if key != 'changes':
+                            formatted.append(f"{key.replace('_', ' ').title()}: {value}")
+                    log.formatted_details = '\n'.join(formatted)
+            except (json.JSONDecodeError, AttributeError):
+                log.formatted_details = log.details
+        else:
+            log.formatted_details = ''
     
     context = {
         'logs': logs_page,

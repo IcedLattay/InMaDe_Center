@@ -1,11 +1,12 @@
-<!DOCTYPE html>
 {% extends 'staff/base.html' %}
 
 {% block title %}Catalog Activity Logs{% endblock %}
 
 {% block content %}
-                <p class="text-sm text-gray-500 mt-1">View all catalog management activities including additions, edits, and deletions</p>
-            </div>
+<div class="mb-6">
+    <h1 class="text-2xl font-semibold mb-1">Catalog Activity Logs</h1>
+    <p class="text-sm text-gray-500">View all catalog management activities including additions, edits, and deletions</p>
+</div>
 
             <!-- Search and actions -->
             <div class="flex items-center gap-4 mb-6">
@@ -135,12 +136,47 @@
                                     </div>
                                 </td>
                                 <td class="py-4 px-6">
-                                    {% if log.details %}
-                                    <button onclick="toggleDetails{{ log.id }}()" class="text-[#7b3b3a] hover:text-[#69302f] text-sm font-medium transition-colors">
-                                        <i class="bi bi-eye mr-1"></i> View Details
+                                    {% if log.formatted_details %}
+                                    <button onclick="toggleDetails{{ log.id }}()" class="text-[#7b3b3a] hover:text-[#69302f] text-sm font-medium transition-colors flex items-center gap-1">
+                                        <i class="bi bi-eye"></i> 
+                                        <span>View {% if log.action == 'edited' %}Changes{% else %}Details{% endif %}</span>
                                     </button>
-                                    <div id="details{{ log.id }}" class="hidden mt-3 text-xs bg-gray-50 p-3 rounded border border-gray-200">
-                                        <pre class="whitespace-pre-wrap text-gray-700">{{ log.details }}</pre>
+                                    <div id="details{{ log.id }}" class="hidden mt-3 text-sm bg-gradient-to-br from-gray-50 to-gray-100 p-4 rounded-lg border border-gray-200 shadow-sm">
+                                        {% if log.action == 'edited' %}
+                                        <div class="space-y-1">
+                                            <div class="font-semibold text-gray-700 mb-2 flex items-center gap-2">
+                                                <i class="bi bi-pencil-square text-blue-600"></i>
+                                                Changes Made:
+                                            </div>
+                                            <div class="pl-6 space-y-1">
+                                                {% for line in log.formatted_details.splitlines %}
+                                                <div class="flex items-start gap-2 text-gray-700">
+                                                    <i class="bi bi-arrow-right text-[#7b3b3a] mt-0.5"></i>
+                                                    <span>{{ line }}</span>
+                                                </div>
+                                                {% endfor %}
+                                            </div>
+                                        </div>
+                                        {% elif log.action == 'added' %}
+                                        <div class="space-y-1">
+                                            <div class="font-semibold text-gray-700 mb-2 flex items-center gap-2">
+                                                <i class="bi bi-plus-circle text-green-600"></i>
+                                                Product Details:
+                                            </div>
+                                            <div class="pl-6 space-y-1 text-gray-700">
+                                                {% for line in log.formatted_details.splitlines %}
+                                                <div class="flex items-start gap-2">
+                                                    <i class="bi bi-dot mt-0.5"></i>
+                                                    <span>{{ line }}</span>
+                                                </div>
+                                                {% endfor %}
+                                            </div>
+                                        </div>
+                                        {% else %}
+                                        <div class="text-gray-700">
+                                            <pre class="whitespace-pre-wrap font-mono text-xs">{{ log.formatted_details }}</pre>
+                                        </div>
+                                        {% endif %}
                                     </div>
                                     <script>
                                         function toggleDetails{{ log.id }}() {
@@ -149,7 +185,7 @@
                                         }
                                     </script>
                                     {% else %}
-                                    <span class="text-gray-400 text-sm">-</span>
+                                    <span class="text-gray-400 text-sm italic">No details recorded</span>
                                     {% endif %}
                                 </td>
                             </tr>
@@ -161,33 +197,66 @@
                 <!-- Pagination -->
                 {% if logs.has_other_pages %}
                 <div class="px-6 py-4 border-t border-gray-100 bg-gray-50">
-                    <div class="flex items-center justify-between">
+                    <div class="flex flex-col sm:flex-row items-center justify-between gap-4">
                         <div class="text-sm text-gray-600">
-                            Showing <span class="font-medium">{{ logs.start_index }}</span> to <span class="font-medium">{{ logs.end_index }}</span> of <span class="font-medium">{{ logs.paginator.count }}</span> logs
+                            Showing <span class="font-semibold text-gray-900">{{ logs.start_index }}</span> to 
+                            <span class="font-semibold text-gray-900">{{ logs.end_index }}</span> of 
+                            <span class="font-semibold text-gray-900">{{ logs.paginator.count }}</span> logs
                         </div>
                         <div class="flex items-center gap-2">
                             {% if logs.has_previous %}
                             <a href="?page=1{% if search_query %}&search={{ search_query }}{% endif %}{% if action_filter != 'all' %}&action={{ action_filter }}{% endif %}"
-                               class="px-3 py-2 bg-white border border-gray-300 rounded-md text-sm text-gray-700 hover:bg-gray-50 transition">
+                               class="px-3 py-2 bg-white border border-gray-300 rounded-md text-sm text-gray-700 hover:bg-gray-50 transition flex items-center gap-1"
+                               title="First page">
                                 <i class="bi bi-chevron-double-left"></i>
                             </a>
                             <a href="?page={{ logs.previous_page_number }}{% if search_query %}&search={{ search_query }}{% endif %}{% if action_filter != 'all' %}&action={{ action_filter }}{% endif %}"
-                               class="px-3 py-2 bg-white border border-gray-300 rounded-md text-sm text-gray-700 hover:bg-gray-50 transition">
+                               class="px-3 py-2 bg-white border border-gray-300 rounded-md text-sm text-gray-700 hover:bg-gray-50 transition flex items-center gap-1"
+                               title="Previous page">
                                 <i class="bi bi-chevron-left"></i>
                             </a>
+                            {% else %}
+                            <span class="px-3 py-2 bg-gray-100 border border-gray-200 rounded-md text-sm text-gray-400 cursor-not-allowed">
+                                <i class="bi bi-chevron-double-left"></i>
+                            </span>
+                            <span class="px-3 py-2 bg-gray-100 border border-gray-200 rounded-md text-sm text-gray-400 cursor-not-allowed">
+                                <i class="bi bi-chevron-left"></i>
+                            </span>
                             {% endif %}
 
-                            <span class="px-4 py-2 bg-[#7b3b3a] text-white rounded-md text-sm font-semibold">{{ logs.number }}</span>
+                            <!-- Page numbers -->
+                            <div class="flex items-center gap-2">
+                                {% for num in logs.paginator.page_range %}
+                                    {% if num == logs.number %}
+                                    <span class="px-4 py-2 bg-[#7b3b3a] text-white rounded-md text-sm font-semibold shadow-sm">{{ num }}</span>
+                                    {% elif num > logs.number|add:'-3' and num < logs.number|add:'3' %}
+                                    <a href="?page={{ num }}{% if search_query %}&search={{ search_query }}{% endif %}{% if action_filter != 'all' %}&action={{ action_filter }}{% endif %}"
+                                       class="px-3 py-2 bg-white border border-gray-300 rounded-md text-sm text-gray-700 hover:bg-gray-50 transition">{{ num }}</a>
+                                    {% elif num == 1 or num == logs.paginator.num_pages %}
+                                    <a href="?page={{ num }}{% if search_query %}&search={{ search_query }}{% endif %}{% if action_filter != 'all' %}&action={{ action_filter }}{% endif %}"
+                                       class="px-3 py-2 bg-white border border-gray-300 rounded-md text-sm text-gray-700 hover:bg-gray-50 transition">{{ num }}</a>
+                                    {% endif %}
+                                {% endfor %}
+                            </div>
 
                             {% if logs.has_next %}
                             <a href="?page={{ logs.next_page_number }}{% if search_query %}&search={{ search_query }}{% endif %}{% if action_filter != 'all' %}&action={{ action_filter }}{% endif %}"
-                               class="px-3 py-2 bg-white border border-gray-300 rounded-md text-sm text-gray-700 hover:bg-gray-50 transition">
+                               class="px-3 py-2 bg-white border border-gray-300 rounded-md text-sm text-gray-700 hover:bg-gray-50 transition flex items-center gap-1"
+                               title="Next page">
                                 <i class="bi bi-chevron-right"></i>
                             </a>
                             <a href="?page={{ logs.paginator.num_pages }}{% if search_query %}&search={{ search_query }}{% endif %}{% if action_filter != 'all' %}&action={{ action_filter }}{% endif %}"
-                               class="px-3 py-2 bg-white border border-gray-300 rounded-md text-sm text-gray-700 hover:bg-gray-50 transition">
+                               class="px-3 py-2 bg-white border border-gray-300 rounded-md text-sm text-gray-700 hover:bg-gray-50 transition flex items-center gap-1"
+                               title="Last page">
                                 <i class="bi bi-chevron-double-right"></i>
                             </a>
+                            {% else %}
+                            <span class="px-3 py-2 bg-gray-100 border border-gray-200 rounded-md text-sm text-gray-400 cursor-not-allowed">
+                                <i class="bi bi-chevron-right"></i>
+                            </span>
+                            <span class="px-3 py-2 bg-gray-100 border border-gray-200 rounded-md text-sm text-gray-400 cursor-not-allowed">
+                                <i class="bi bi-chevron-double-right"></i>
+                            </span>
                             {% endif %}
                         </div>
                     </div>
