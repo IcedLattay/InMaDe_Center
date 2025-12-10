@@ -394,23 +394,65 @@ def staff_claim(request):
 @staff_required
 def accept_claim(request, order_ref):
     from django.utils import timezone
+    from django.db import transaction
+    
     order = get_object_or_404(Order, order_ref=order_ref)
-    order.is_claimed = True
-    order.claimed_at = timezone.now()
-    order.claimed_by = request.user
-    order.save()
     
-    # Log claim action
-    CatalogLog.objects.create(
-        product_name=f'Order {order.order_ref}',
-        action='edited',
-        staff_user=request.user,
-        details=json.dumps({
-            'changes': [f'Order claimed by {request.user.email} using token {order.claim_token}']
-        })
-    )
+    # Use transaction to ensure atomicity
+    with transaction.atomic():
+        # Deduct stock for each item in the order
+        stock_changes = []
+        for item in order.items.select_for_update().all():
+            product = item.product
+            
+            # Check if enough stock is available
+            if product.stock < item.quantity:
+                messages.error(
+                    request, 
+                    f"Insufficient stock for {product.name}. Available: {product.stock}, Required: {item.quantity}"
+                )
+                return redirect('orders:staff_claim')
+            
+            # Deduct stock
+            old_stock = product.stock
+            product.stock -= item.quantity
+            product.save(update_fields=['stock'])
+            
+            stock_changes.append({
+                'product': product.name,
+                'quantity_claimed': item.quantity,
+                'old_stock': old_stock,
+                'new_stock': product.stock
+            })
+            
+            # Log stock change for each product
+            CatalogLog.objects.create(
+                product_name=product.name,
+                action='edited',
+                staff_user=request.user,
+                details=json.dumps({
+                    'changes': [f'Stock reduced by {item.quantity} (claimed from Order {order.order_ref}). Stock: {old_stock} → {product.stock}']
+                })
+            )
+        
+        # Mark order as claimed
+        order.is_claimed = True
+        order.claimed_at = timezone.now()
+        order.claimed_by = request.user
+        order.save()
+        
+        # Log claim action
+        CatalogLog.objects.create(
+            product_name=f'Order {order.order_ref}',
+            action='edited',
+            staff_user=request.user,
+            details=json.dumps({
+                'changes': [f'Order claimed by {request.user.email} using token {order.claim_token}'],
+                'stock_deductions': stock_changes
+            })
+        )
     
-    messages.success(request, f"Order {order.order_ref} has been successfully claimed.")
+    messages.success(request, f"Order {order.order_ref} has been successfully claimed and stock has been deducted.")
     return redirect('orders:staff_claim')
 
 

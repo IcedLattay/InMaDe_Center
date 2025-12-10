@@ -625,18 +625,30 @@
             const paymayaSection = document.getElementById('paymaya-section');
             const onsiteSection = document.getElementById('onsite-section');
             
-            // Hide all sections first
-            gcashSection.classList.add('hidden');
-            paymayaSection.classList.add('hidden');
-            onsiteSection.classList.add('hidden');
+            // Hide all sections and disable their inputs
+            [gcashSection, paymayaSection, onsiteSection].forEach(section => {
+                section.classList.add('hidden');
+                section.querySelectorAll('input, textarea, select').forEach(input => {
+                    input.disabled = true;
+                });
+            });
             
-            // Show relevant section
+            // Show relevant section and enable its inputs
             if (method === 'gcash') {
                 gcashSection.classList.remove('hidden');
+                gcashSection.querySelectorAll('input, textarea, select').forEach(input => {
+                    input.disabled = false;
+                });
             } else if (method === 'paymaya') {
                 paymayaSection.classList.remove('hidden');
+                paymayaSection.querySelectorAll('input, textarea, select').forEach(input => {
+                    input.disabled = false;
+                });
             } else if (method === 'onsite') {
                 onsiteSection.classList.remove('hidden');
+                onsiteSection.querySelectorAll('input, textarea, select').forEach(input => {
+                    input.disabled = false;
+                });
             }
         }
 
