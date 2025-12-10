@@ -11,6 +11,7 @@
         src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
     <link rel="stylesheet"
         href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" />
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 
             <script>
     // Prevent back button from showing cached pages after logout
@@ -24,7 +25,7 @@
     </script>
 </head>
 
-<body class="bg-gray-100 font-sans" x-data="{ openReceipts: {} }">
+<body class="bg-gray-100 font-sans" x-data="{ openReceipts: {}, openQR: {} }">
 
     <!-- Topbar -->
     <header class="bg-[#7b3b3a] text-white flex justify-between items-center px-6 py-3 shadow-md">
@@ -312,8 +313,8 @@
             <!-- Order Cards -->
             {% for order in orders %}
             <div class="bg-white rounded-lg shadow-sm p-4 mb-4 relative">
-                <!-- Status Badge -->
-                <div class="absolute top-4 right-4">
+                <!-- Status Badges -->
+                <div class="absolute top-4 right-4 flex flex-col gap-1 items-end">
                     {% if order.status == 'pending' %}
                     <span class="text-xs bg-yellow-100 text-yellow-700 px-2 py-0.5 rounded-md font-medium">{{ order.get_status_display }}</span>
                     {% elif order.status == 'processing' %}
@@ -325,11 +326,32 @@
                     {% else %}
                     <span class="text-xs bg-gray-100 text-gray-700 px-2 py-0.5 rounded-md font-medium">{{ order.get_status_display }}</span>
                     {% endif %}
+                    
+                    <!-- Claim Status Badge -->
+                    {% if order.status == 'processed' %}
+                        {% if order.is_claimed %}
+                        <span class="text-xs bg-purple-100 text-purple-700 px-2 py-0.5 rounded-md font-medium">
+                            <i class="bi bi-check-circle-fill"></i> Claimed
+                        </span>
+                        {% else %}
+                        <span class="text-xs bg-teal-100 text-teal-700 px-2 py-0.5 rounded-md font-medium">
+                            <i class="bi bi-box-seam"></i> Ready to Claim
+                        </span>
+                        {% endif %}
+                    {% endif %}
                 </div>
 
                 <div class="mb-2">
                     <h2 class="font-semibold text-gray-800 text-sm">Order #{{ order.order_number }}</h2>
                     <p class="text-sm text-gray-500">{{ order.created_at|date:"F d, Y" }} at {{ order.created_at|date:"h:i A" }}</p>
+                    
+                    {% if order.status == 'processed' and order.claim_token %}
+                        {% if order.is_claimed %}
+                        <p class="text-xs text-purple-600 mt-2">
+                            <i class="bi bi-check-circle-fill"></i> Claimed on {{ order.claimed_at|date:"M d, Y h:i A" }}
+                        </p>
+                        {% endif %}
+                    {% endif %}
                 </div>
 
                 <div class="text-sm text-gray-700 mt-3">
@@ -356,12 +378,19 @@
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-4">
                     <button @click="openReceipts['order_{{ order.id }}'] = true"
                         class="flex items-center justify-center border border-gray-300 hover:bg-gray-50 transition text-gray-700 text-sm py-2 rounded-md w-full">
-                        <i class="bi bi-file-earmark-text mr-2"></i> View Receipt
+                        <i class="bi bi-file-earmark-text mr-2"></i> 
+                        {% if order.status == 'processed' and not order.is_claimed %}
+                            View Receipt
+                        {% else %}
+                            View Receipt
+                        {% endif %}
                     </button>
-                    <button
-                        class="flex items-center justify-center border border-gray-300 hover:bg-gray-50 transition text-gray-700 text-sm py-2 rounded-md w-full">
-                        <i class="bi bi-qr-code mr-2"></i> Show QR Code
+                    {% if order.status == 'processed' and order.claim_token %}
+                    <button @click="openQR['order_{{ order.id }}'] = true"
+                        class="flex items-center justify-center border border-teal-300 bg-teal-50 hover:bg-teal-100 transition text-teal-700 text-sm py-2 rounded-md w-full">
+                        <i class="bi bi-qr-code mr-2"></i> Show Claim QR
                     </button>
+                    {% endif %}
                 </div>
 
                 <!-- Receipt Modal for this order -->
@@ -454,17 +483,32 @@
 
                         <hr class="my-4">
 
-                        <!-- QR Code Placeholder -->
-                        <div class="text-center mb-4">
-                            <p class="font-semibold text-gray-800 mb-2">Claim Verification QR Code</p>
-                            <div class="w-40 h-40 bg-gray-100 flex items-center justify-center text-gray-400 mx-auto rounded-md">
-                                <span class="text-xs">{{ order.order_number }}</span>
-                            </div>
-                            <p class="text-xs text-gray-500 mt-2">
-                                Present this QR code at InMaDe Center to claim your materials
+                        <!-- Claim Token Display -->
+                        {% if order.status == 'processed' and order.claim_token %}
+                        <div class="text-center mb-4 p-4 bg-gradient-to-br from-teal-50 to-green-50 border-2 border-teal-300 rounded-lg">
+                            <p class="font-semibold text-gray-800 mb-3">
+                                {% if order.is_claimed %}
+                                    <i class="bi bi-check-circle-fill text-purple-600"></i> Order Claimed
+                                {% else %}
+                                    <i class="bi bi-box-seam text-teal-600"></i> Ready for Claiming
+                                {% endif %}
                             </p>
+                            
+                            {% if order.is_claimed %}
+                            <p class="text-sm text-purple-700 font-medium mt-2">
+                                <i class="bi bi-calendar-check"></i> Claimed on {{ order.claimed_at|date:"F d, Y" }} at {{ order.claimed_at|date:"h:i A" }}
+                            </p>
+                            {% if order.claimed_by %}
+                            <p class="text-xs text-gray-600 mt-1">
+                                Verified by {{ order.claimed_by.get_full_name|default:order.claimed_by.username }}
+                            </p>
+                            {% endif %}
+                            {% else %}
+                            <p class="text-xs text-gray-600 mt-2">
+                                <i class="bi bi-info-circle-fill text-teal-600"></i> Please present the claim token at InMaDe Center to claim your order
+                            </p>
+                            {% endif %}
                         </div>
-
                         <hr class="my-3">
 
                         <!-- Footer -->
@@ -475,14 +519,138 @@
                             </p>
                         </div>
 
-                        <!-- Download Button -->
+                                                <!-- Download Button -->
                         <button
                             class="w-full bg-[#7b3b3a] hover:bg-[#581717] text-white py-2 rounded-md mt-4 flex items-center justify-center space-x-2 transition">
                             <i class="bi bi-download"></i>
                             <span>Download Receipt</span>
                         </button>
+                        {% endif %}
                     </div>
                 </div>
+                
+                <!-- QR Code Modal -->
+                {% if order.status == 'processed' and order.claim_token %}
+                <div x-show="openQR['order_{{ order.id }}']"
+                    class="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4"
+                    x-transition.opacity
+                    style="display: none;">
+                    <div class="bg-white rounded-lg shadow-2xl w-full max-w-md relative overflow-hidden"
+                        x-transition.scale>
+                        <!-- Header with App Theme -->
+                        <div class="bg-[#7b3b3a] text-white px-6 py-4 relative">
+                            <button @click="openQR['order_{{ order.id }}'] = false"
+                                class="absolute top-4 right-4 text-white hover:bg-white/20 rounded-full p-1 transition">
+                                <i class="bi bi-x-lg text-xl"></i>
+                            </button>
+                            
+                            <div class="flex items-center gap-3 mb-2">
+                                <div class="bg-white/20 rounded-full p-3">
+                                    <i class="bi bi-qr-code text-3xl"></i>
+                                </div>
+                                <div>
+                                    <h2 class="font-bold text-xl">
+                                        {% if order.is_claimed %}
+                                            Order Claimed
+                                        {% else %}
+                                            Claim Your Order
+                                        {% endif %}
+                                    </h2>
+                                    <p class="text-sm opacity-90">InMaDe Center</p>
+                                </div>
+                            </div>
+                            
+                            <!-- Order Number Badge -->
+                            <div class="inline-block bg-white/20 backdrop-blur-sm px-3 py-1 rounded-full">
+                                <span class="text-xs font-semibold">Order #{{ order.order_number }}</span>
+                            </div>
+                        </div>
+
+                        <div class="p-6">
+                            <!-- Order Details -->
+                            <div class="bg-gray-50 rounded-lg p-4 mb-4 border border-gray-200">
+                                <div class="flex justify-between items-center mb-2">
+                                    <span class="text-sm text-gray-600">Order Total:</span>
+                                    <span class="font-bold text-[#7b3b3a] text-lg">₱{{ order.total_amount|floatformat:2 }}</span>
+                                </div>
+                                <div class="flex justify-between items-center text-xs text-gray-500">
+                                    <span>{{ order.created_at|date:"F d, Y" }}</span>
+                                    <span>{{ order.items.all|length }} item{{ order.items.all|length|pluralize }}</span>
+                                </div>
+                            </div>
+
+                            <!-- Large QR Code -->
+                            <div class="bg-gradient-to-br from-gray-50 to-gray-100 p-6 rounded-xl mb-4 border-2 border-[#7b3b3a]/20">
+                                <div class="bg-white p-4 rounded-lg shadow-inner border-2 border-[#7b3b3a]/30 mx-auto" style="width: fit-content;">
+                                    <div id="qrcode_modal_{{ order.id }}" class="flex items-center justify-center"></div>
+                                </div>
+                                <p class="text-xs text-gray-500 text-center mt-3">Scan this QR code at InMaDe Center</p>
+                            </div>
+
+                            <!-- Claim Token with Copy -->
+                            <div class="bg-gradient-to-r from-[#7b3b3a]/5 to-yellow-500/5 p-4 rounded-lg mb-4 border-2 border-[#7b3b3a]/30">
+                                <p class="text-xs text-gray-600 text-center mb-2 font-semibold uppercase tracking-wide">Claim Token</p>
+                                <div class="flex items-center justify-center gap-2">
+                                    <p id="qrModalClaimToken_{{ order.id }}" 
+                                       class="text-4xl font-bold text-[#7b3b3a] tracking-widest select-all cursor-pointer hover:text-[#581717] transition" 
+                                       onclick="selectText(this)">{{ order.claim_token }}</p>
+                                    <button onclick="copyToken('{{ order.claim_token }}', 'qr_{{ order.id }}')" 
+                                            class="bg-[#7b3b3a] hover:bg-[#581717] text-white p-3 rounded-lg transition shadow-md hover:shadow-lg"
+                                            title="Copy token">
+                                        <i class="bi bi-clipboard text-xl"></i>
+                                    </button>
+                                </div>
+                                <div id="copyFeedback_qr_{{ order.id }}" class="hidden mt-2 text-sm text-center text-[#7b3b3a] font-semibold">
+                                    <i class="bi bi-check-circle-fill"></i> Token copied to clipboard!
+                                </div>
+                            </div>
+
+                            <!-- Status Info -->
+                            {% if order.is_claimed %}
+                            <div class="bg-purple-50 border-2 border-purple-300 rounded-lg p-4 text-center">
+                                <div class="inline-block bg-purple-100 rounded-full p-2 mb-2">
+                                    <i class="bi bi-check-circle-fill text-purple-600 text-2xl"></i>
+                                </div>
+                                <p class="text-sm text-purple-800 font-bold mb-1">
+                                    This order has been claimed
+                                </p>
+                                <p class="text-xs text-purple-700">
+                                    {{ order.claimed_at|date:"F d, Y" }} at {{ order.claimed_at|date:"h:i A" }}
+                                </p>
+                                {% if order.claimed_by %}
+                                <p class="text-xs text-purple-600 mt-2 pt-2 border-t border-purple-200">
+                                    Verified by {{ order.claimed_by.get_full_name|default:order.claimed_by.username }}
+                                </p>
+                                {% endif %}
+                            </div>
+                            {% else %}
+                            <div class="bg-gradient-to-br from-[#7b3b3a]/5 to-yellow-500/5 border-2 border-[#7b3b3a]/30 rounded-lg p-4">
+                                <div class="text-center mb-3">
+                                    <div class="inline-block bg-[#7b3b3a]/10 rounded-full p-2 mb-2">
+                                        <i class="bi bi-info-circle-fill text-[#7b3b3a] text-xl"></i>
+                                    </div>
+                                    <p class="text-sm text-gray-800 font-bold">How to Claim Your Order</p>
+                                </div>
+                                <ol class="space-y-2">
+                                    <li class="flex items-start gap-3 text-sm">
+                                        <span class="flex-shrink-0 w-6 h-6 bg-[#7b3b3a] text-white rounded-full flex items-center justify-center text-xs font-bold">1</span>
+                                        <span class="text-gray-700 pt-0.5">Visit InMaDe Center at CIT University</span>
+                                    </li>
+                                    <li class="flex items-start gap-3 text-sm">
+                                        <span class="flex-shrink-0 w-6 h-6 bg-[#7b3b3a] text-white rounded-full flex items-center justify-center text-xs font-bold">2</span>
+                                        <span class="text-gray-700 pt-0.5">Show this QR code or provide your claim token</span>
+                                    </li>
+                                    <li class="flex items-start gap-3 text-sm">
+                                        <span class="flex-shrink-0 w-6 h-6 bg-[#7b3b3a] text-white rounded-full flex items-center justify-center text-xs font-bold">3</span>
+                                        <span class="text-gray-700 pt-0.5">Staff will verify and release your materials</span>
+                                    </li>
+                                </ol>
+                            </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+                {% endif %}
             </div>
             {% endfor %}
             {% else %}
@@ -519,6 +687,62 @@
                     }, 300);
                 }, 4000);
             });
+        });
+
+        // Function to copy claim token to clipboard
+        function copyToken(token, orderId) {
+            navigator.clipboard.writeText(token).then(function() {
+                // Show feedback message
+                const feedback = document.getElementById('copyFeedback_' + orderId);
+                feedback.classList.remove('hidden');
+                
+                // Hide feedback after 2 seconds
+                setTimeout(function() {
+                    feedback.classList.add('hidden');
+                }, 2000);
+            }).catch(function(err) {
+                console.error('Failed to copy: ', err);
+                alert('Failed to copy token. Please try selecting and copying manually.');
+            });
+        }
+
+        // Function to select text when clicked
+        function selectText(element) {
+            if (window.getSelection) {
+                const selection = window.getSelection();
+                const range = document.createRange();
+                range.selectNodeContents(element);
+                selection.removeAllRanges();
+                selection.addRange(range);
+            }
+        }
+
+        // Generate QR codes for all orders when modals open
+        document.addEventListener('alpine:initialized', () => {
+            {% for order in orders %}
+            {% if order.status == 'processed' and order.claim_token %}
+            // Generate QR code when modal is opened
+            const checkAndGenerateQR_{{ order.id }} = setInterval(function() {
+                const qrElement = document.getElementById('qrcode_modal_{{ order.id }}');
+                if (qrElement && qrElement.offsetParent !== null && !qrElement.hasChildNodes()) {
+                    new QRCode(qrElement, {
+                        text: '{{ order.claim_token }}',
+                        width: 256,
+                        height: 256,
+                        colorDark: '#7b3b3a',
+                        colorLight: '#ffffff',
+                        correctLevel: QRCode.CorrectLevel.H
+                    });
+                    clearInterval(checkAndGenerateQR_{{ order.id }});
+                }
+            }, 100);
+            
+            // Clear interval after 5 seconds to prevent memory leak
+            setTimeout(function() {
+                clearInterval(checkAndGenerateQR_{{ order.id }});
+            }, 5000);
+            {% endif %}
+            {% endfor %}
         });
     </script>
 

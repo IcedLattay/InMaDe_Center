@@ -6,82 +6,131 @@
 <h1 class="text-sm font-medium mb-4 text-gray-700">Claim Verification</h1>
 
 <div class="bg-white rounded-lg shadow-sm p-6 mb-6">
-    <h2 class="font-semibold text-gray-800 mb-4 text-sm">Verify Order for Claiming</h2>
+    <h2 class="font-semibold text-gray-800 mb-4 text-sm">Verify Order Claim Token</h2>
 
     <form method="POST" class="space-y-4">
         {% csrf_token %}
 
         <div>
-            <label class="block text-sm font-medium text-gray-700 mb-1">Order ID</label>
-            <input type="text" name="order_id" placeholder="Enter Order ID (e.g., IMDC-2025-00001)"
-                class="w-full bg-gray-100 rounded-md px-3 py-2 text-sm text-gray-800 focus:outline-none focus:ring-1 focus:ring-[#7b3b3a]"
-                value="{{ order_id|default:'' }}">
-        </div>
-
-        <div>
-            <label class="block text-sm font-medium text-gray-700 mb-1">Receipt Reference (Optional)</label>
-            <input type="text" name="receipt_ref" placeholder="Enter Receipt Reference"
-                class="w-full bg-gray-100 rounded-md px-3 py-2 text-sm text-gray-800 focus:outline-none focus:ring-1 focus:ring-[#7b3b3a]"
-                value="{{ receipt_ref|default:'' }}">
+            <label class="block text-sm font-medium text-gray-700 mb-1">
+                <i class="bi bi-qr-code mr-1.5"></i>Claim Token (8 Characters)
+            </label>
+            <input type="text" name="claim_token" placeholder="Enter Claim Token (e.g., ABC12XYZ)"
+                class="w-full bg-gray-100 rounded-md px-3 py-2 text-sm text-gray-800 focus:outline-none focus:ring-2 focus:ring-[#7b3b3a] uppercase"
+                value="{{ claim_token|default:'' }}" maxlength="8">
+            <p class="text-xs text-gray-500 mt-1">Enter the 8-character claim token from the customer's receipt</p>
         </div>
 
         {% if error_message %}
-        <div class="bg-pink-100 border border-pink-400 text-pink-700 px-4 py-2 rounded-md text-sm">
-            {{ error_message }}
+        <div class="bg-red-100 border border-red-400 text-red-700 px-4 py-2 rounded-md text-sm flex items-center gap-2">
+            <i class="bi bi-exclamation-circle"></i>
+            <span>{{ error_message }}</span>
         </div>
         {% endif %}
 
         <div>
             <button type="submit"
-                class="w-full bg-[#7b3b3a] hover:bg-[#581717] text-white text-sm py-2 rounded-md transition flex items-center justify-center space-x-2">
+                class="w-full bg-[#7b3b3a] hover:bg-[#581717] text-white text-sm py-2.5 rounded-md transition flex items-center justify-center space-x-2 font-medium">
                 <i class="bi bi-search"></i>
-                <span>Verify Order</span>
+                <span>Verify Claim Token</span>
             </button>
         </div>
     </form>
 </div>
 
 {% if order %}
-<div class="bg-white rounded-lg shadow-sm p-6 mb-6">
-    <h2 class="font-semibold text-gray-800 mb-4 text-sm">Order Details</h2>
+<div class="bg-white rounded-lg shadow-sm p-6 mb-6 border-2 border-green-500">
+    <h2 class="font-semibold text-gray-800 mb-4 text-lg flex items-center gap-2">
+        <i class="bi bi-check-circle text-green-600"></i>
+        Order Ready for Claiming
+    </h2>
 
-    <p><strong>Order ID:</strong> {{ order.order_ref }}</p>
-    <p><strong>Date &amp; Time:</strong> {{ order.created_at }}</p>
-    <p><strong>Payment Method:</strong> {{ order.payment_method }}</p>
-    <p><strong>Total Amount:</strong> ₱{{ total_amount|floatformat:2 }}</p>
+    <div class="grid grid-cols-2 gap-4 mb-4">
+        <div>
+            <p class="text-sm text-gray-600">Order ID</p>
+            <p class="font-bold text-gray-900">{{ order.order_ref }}</p>
+        </div>
+        <div>
+            <p class="text-sm text-gray-600">Claim Token</p>
+            <p class="font-bold text-[#7b3b3a] text-xl">{{ order.claim_token }}</p>
+        </div>
+        <div>
+            <p class="text-sm text-gray-600">Customer</p>
+            <p class="font-medium text-gray-900">{{ order.user.first_name }} {{ order.user.last_name }}</p>
+            <p class="text-xs text-gray-500">{{ order.user.email }}</p>
+        </div>
+        <div>
+            <p class="text-sm text-gray-600">Order Date</p>
+            <p class="font-medium text-gray-900">{{ order.created_at|date:"M d, Y" }}</p>
+            <p class="text-xs text-gray-500">{{ order.created_at|date:"h:i A" }}</p>
+        </div>
+    </div>
 
-    <h3 class="font-semibold mt-4 mb-2 text-sm">Items</h3>
-    <ul class="list-disc pl-5 text-sm">
+    <div class="mb-4">
+        <p class="text-sm text-gray-600">Payment Method</p>
+        <p class="font-medium text-gray-900">{{ order.get_payment_method_display }}</p>
+    </div>
+
+    <h3 class="font-semibold mt-4 mb-2 text-sm text-gray-700">Order Items</h3>
+    <div class="bg-gray-50 rounded-md p-3 space-y-2">
         {% for item in order.items.all %}
-        <li>{{ item.product.name }} - Quantity: {{ item.quantity }} - Price: ₱{{ item.unit_price|floatformat:2 }}</li>
+        <div class="flex justify-between items-center text-sm">
+            <div>
+                <p class="font-medium text-gray-900">{{ item.product.name }}</p>
+                <p class="text-xs text-gray-500">Qty: {{ item.quantity }} × ₱{{ item.unit_price|floatformat:2 }}</p>
+            </div>
+            <p class="font-semibold text-gray-900">₱{{ item.line_total|floatformat:2 }}</p>
+        </div>
         {% endfor %}
-    </ul>
+    </div>
 
-    <div class="mt-4 flex gap-2">
+    <div class="mt-4 pt-4 border-t border-gray-200">
+        <div class="flex justify-between items-center">
+            <p class="text-lg font-bold text-gray-800">Total Amount</p>
+            <p class="text-2xl font-bold text-[#7b3b3a]">₱{{ total_amount|floatformat:2 }}</p>
+        </div>
+    </div>
+
+    <div class="mt-6 grid grid-cols-2 gap-3">
         <form method="POST" action="{% url 'orders:accept_claim' order.order_ref %}">
             {% csrf_token %}
             <button type="submit"
-                class="bg-green-500 hover:bg-green-600 text-white px-3 py-1 rounded-md text-sm">Accept Claim</button>
+                class="w-full bg-green-500 hover:bg-green-600 text-white px-4 py-3 rounded-md text-sm font-bold flex items-center justify-center gap-2 transition">
+                <i class="bi bi-check-circle-fill"></i>Confirm Claim
+            </button>
         </form>
         <form method="POST" action="{% url 'orders:reject_claim' order.order_ref %}">
             {% csrf_token %}
             <button type="submit"
-                class="bg-red-500 hover:bg-red-600 text-white px-3 py-1 rounded-md text-sm">Reject Claim</button>
+                class="w-full bg-red-500 hover:bg-red-600 text-white px-4 py-3 rounded-md text-sm font-bold flex items-center justify-center gap-2 transition">
+                <i class="bi bi-x-circle-fill"></i>Reject Claim
+            </button>
         </form>
     </div>
 </div>
 {% endif %}
 
 <div class="bg-white rounded-lg shadow-sm p-6">
-    <h2 class="font-semibold text-gray-800 mb-3 text-sm">Recent Claims</h2>
+    <h2 class="font-semibold text-gray-800 mb-3 text-sm flex items-center gap-2">
+        <i class="bi bi-clock-history"></i>Recent Claims
+    </h2>
     {% if recent_claims %}
-    <ul class="list-disc pl-5 text-sm">
+    <div class="space-y-2">
         {% for claim in recent_claims %}
-        <li>Order ID: {{ claim.order_ref }} - Status: {{ claim.status }} - Date: {{ claim.created_at }}</li>
+        <div class="flex justify-between items-center p-3 bg-gray-50 rounded-md border border-gray-200">
+            <div>
+                <p class="text-sm font-medium text-gray-900">{{ claim.order_ref }}</p>
+                <p class="text-xs text-gray-500">Token: {{ claim.claim_token }} • Claimed: {{ claim.claimed_at|date:"M d, Y h:i A" }}</p>
+            </div>
+            <span class="text-xs bg-green-100 text-green-700 px-2 py-1 rounded-md font-medium">Claimed</span>
+        </div>
         {% endfor %}
-    </ul>
+    </div>
     {% else %}
-    <p class="text-gray-500 text-sm">No claimed orders yet</p>
+    <div class="text-center py-6">
+        <i class="bi bi-inbox text-4xl text-gray-300 mb-2"></i>
+        <p class="text-gray-500 text-sm">No claimed orders yet</p>
+    </div>
     {% endif %}
 </div>
 {% endblock %}

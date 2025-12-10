@@ -319,6 +319,10 @@ def order_details(request, order_ref):
     
     data = {
         'order_ref': order.order_ref,
+        'claim_token': order.claim_token,
+        'is_claimed': order.is_claimed,
+        'claimed_at': order.claimed_at.strftime('%B %d, %Y, %I:%M %p') if order.claimed_at else None,
+        'claimed_by': order.claimed_by.email if order.claimed_by else None,
         'status': order.get_status_display(),
         'status_value': order.status,
         'payment_method': order.get_payment_method_display(),
@@ -340,46 +344,46 @@ def order_details(request, order_ref):
 @login_required
 @staff_required
 def staff_claim(request):
-    """Staff claim verification"""
+    """Staff claim verification using claim token"""
     order = None
     total_amount = 0
     error_message = None
 
     # Get POST inputs if submitted
-    order_ref_input = request.POST.get('order_id', '').strip() if request.method == 'POST' else ''
-    receipt_ref_input = request.POST.get('receipt_ref', '').strip() if request.method == 'POST' else ''
+    claim_token_input = request.POST.get('claim_token', '').strip().upper() if request.method == 'POST' else ''
 
     if request.method == 'POST':
-        if not order_ref_input:
-            error_message = "Please enter an Order ID."
+        if not claim_token_input:
+            error_message = "Please enter a Claim Token."
         else:
             try:
-                # Lookup order by order_ref and optionally transaction_id
-                if receipt_ref_input:
-                    order = Order.objects.get(order_ref=order_ref_input, transaction_id=receipt_ref_input)
-                else:
-                    order = Order.objects.get(order_ref=order_ref_input)
+                # Lookup order by claim_token
+                order = Order.objects.get(claim_token=claim_token_input, status='processed')
 
-                # Calculate total dynamically
-                total_amount = order.items.aggregate(
-                    total=Sum(
-                        ExpressionWrapper(F('unit_price') * F('quantity'), output_field=DecimalField())
-                    )
-                )['total'] or 0
+                # Check if already claimed
+                if order.is_claimed:
+                    error_message = "This order has already been claimed."
+                    order = None
+                else:
+                    # Calculate total dynamically
+                    total_amount = order.items.aggregate(
+                        total=Sum(
+                            ExpressionWrapper(F('unit_price') * F('quantity'), output_field=DecimalField())
+                        )
+                    )['total'] or 0
 
             except Order.DoesNotExist:
-                error_message = "Invalid Order ID or Receipt Reference."
+                error_message = "Invalid Claim Token or order not ready for claiming."
 
     # Recent claimed orders (last 5 accepted claims)
-    recent_claims = Order.objects.filter(status='claimed').order_by('-updated_at')[:5]
+    recent_claims = Order.objects.filter(is_claimed=True).order_by('-claimed_at')[:5]
 
     context = {
         'order': order,
         'total_amount': total_amount,
         'error_message': error_message,
         'recent_claims': recent_claims,
-        'order_id': order_ref_input,
-        'receipt_ref': receipt_ref_input,
+        'claim_token': claim_token_input,
         'active_page': 'claim',
     }
 
@@ -389,21 +393,33 @@ def staff_claim(request):
 @login_required
 @staff_required
 def accept_claim(request, order_ref):
+    from django.utils import timezone
     order = get_object_or_404(Order, order_ref=order_ref)
-    order.status = 'claimed'
+    order.is_claimed = True
+    order.claimed_at = timezone.now()
+    order.claimed_by = request.user
     order.save()
-    messages.success(request, f"Order {order.order_ref} has been accepted as claimed.")
-    return redirect('orders:staff_orders')
+    
+    # Log claim action
+    CatalogLog.objects.create(
+        product_name=f'Order {order.order_ref}',
+        action='edited',
+        staff_user=request.user,
+        details=json.dumps({
+            'changes': [f'Order claimed by {request.user.email} using token {order.claim_token}']
+        })
+    )
+    
+    messages.success(request, f"Order {order.order_ref} has been successfully claimed.")
+    return redirect('orders:staff_claim')
 
 
 @login_required
 @staff_required
 def reject_claim(request, order_ref):
     order = get_object_or_404(Order, order_ref=order_ref)
-    order.status = 'processed'
-    order.save()
     messages.warning(request, f"Order {order.order_ref} claim has been rejected.")
-    return redirect('orders:staff_orders')
+    return redirect('orders:staff_claim')
 
 
 @login_required
