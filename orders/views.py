@@ -1,11 +1,17 @@
 from django.shortcuts import render, get_object_or_404, redirect
 from django.contrib.auth.decorators import login_required, user_passes_test
 from django.contrib import messages
+from django.core.paginator import Paginator
+from django.http import JsonResponse
+from django.db.models import Q
 import re
+import json
+from datetime import datetime, timedelta
 from .models import Order, OrderItem
 from cart.models import Cart, CartItem
-from django.db.models import F, Sum, DecimalField, ExpressionWrapper
+from django.db.models import F, Sum, DecimalField, ExpressionWrapper, Count
 from accounts.decorators import staff_required
+from catalog.models import CatalogLog
 
 
 @login_required
@@ -97,34 +103,68 @@ def order_detail(request, order_ref):
 def staff_orders(request):
     search_query = request.GET.get('search', '').strip()
     status_filter = request.GET.get('status', 'all').lower()
+    date_filter = request.GET.get('date', 'all').lower()
+    payment_filter = request.GET.get('payment', 'all').lower()
 
-    orders = Order.objects.all().order_by('-created_at')
+    # Base queryset
+    orders = Order.objects.all().select_related('user').prefetch_related('items__product').order_by('-created_at')
 
-    # Filter by order_ref
+    # Search by order_ref or user
     if search_query:
-        orders = orders.filter(order_ref__icontains=search_query)
+        orders = orders.filter(
+            Q(order_ref__icontains=search_query) |
+            Q(user__email__icontains=search_query) |
+            Q(user__first_name__icontains=search_query) |
+            Q(user__last_name__icontains=search_query)
+        )
 
+    # Filter by status
     if status_filter in ['pending', 'processing', 'processed', 'cancelled']:
         orders = orders.filter(status=status_filter)
 
-    # KPIs
-    pending_orders = orders.filter(status='pending').count()
-    processed_orders = orders.filter(status='processed').count()
-    claimed_orders = orders.filter(status='claimed').count()
+    # Filter by date range
+    if date_filter == 'today':
+        orders = orders.filter(created_at__date=datetime.now().date())
+    elif date_filter == 'week':
+        orders = orders.filter(created_at__gte=datetime.now() - timedelta(days=7))
+    elif date_filter == 'month':
+        orders = orders.filter(created_at__gte=datetime.now() - timedelta(days=30))
 
-    # Total revenue
-    total_revenue = OrderItem.objects.aggregate(
+    # Filter by payment method
+    if payment_filter in ['gcash', 'paymaya', 'card', 'onsite']:
+        orders = orders.filter(payment_method=payment_filter)
+
+    # Statistics (from all orders, not filtered)
+    all_orders = Order.objects.all()
+    pending_orders = all_orders.filter(status='pending').count()
+    processing_orders = all_orders.filter(status='processing').count()
+    processed_orders = all_orders.filter(status='processed').count()
+    cancelled_orders = all_orders.filter(status='cancelled').count()
+
+    # Total revenue (from all completed orders)
+    total_revenue = OrderItem.objects.filter(
+        order__status__in=['processed', 'processing']
+    ).aggregate(
         total=Sum(F('unit_price') * F('quantity'))
     )['total'] or 0
 
+    # Pagination
+    paginator = Paginator(orders, 15)  # 15 orders per page
+    page_number = request.GET.get('page', 1)
+    orders_page = paginator.get_page(page_number)
+
     context = {
-        'orders': orders.prefetch_related('items__product'),
+        'orders': orders_page,
         'pending_orders': pending_orders,
+        'processing_orders': processing_orders,
         'processed_orders': processed_orders,
-        'claimed_orders': claimed_orders,
+        'cancelled_orders': cancelled_orders,
         'total_revenue': total_revenue,
+        'total_orders': all_orders.count(),
         'search_query': search_query,
         'status_filter': status_filter,
+        'date_filter': date_filter,
+        'payment_filter': payment_filter,
         'active_page': 'orders',
     }
 
@@ -132,17 +172,97 @@ def staff_orders(request):
 
 
 @login_required
+@staff_required
 def update_order_status(request, order_ref):
-    """Cycle order status (pending -> processed -> claimed)"""
+    """Update order status with logging"""
+    if request.method != 'POST':
+        return redirect('orders:staff_orders')
+    
     order = get_object_or_404(Order, order_ref=order_ref)
-
-    if order.status == 'pending':
-        order.status = 'processed'
-    elif order.status == 'processed':
-        order.status = 'claimed'
-
+    new_status = request.POST.get('status')
+    
+    if new_status not in dict(Order.Status.choices):
+        messages.error(request, 'Invalid status')
+        return redirect('orders:staff_orders')
+    
+    old_status = order.get_status_display()
+    order.status = new_status
     order.save()
+    
+    # Log the status change
+    CatalogLog.objects.create(
+        product_name=f'Order {order.order_ref}',
+        action='edited',
+        staff_user=request.user,
+        details=json.dumps({
+            'changes': [f'Status: {old_status} → {order.get_status_display()}']
+        })
+    )
+    
+    messages.success(request, f'Order {order.order_ref} marked as {order.get_status_display()}')
     return redirect('orders:staff_orders')
+
+
+@login_required
+@staff_required
+def cancel_order(request, order_ref):
+    """Cancel an order"""
+    if request.method != 'POST':
+        return redirect('orders:staff_orders')
+    
+    order = get_object_or_404(Order, order_ref=order_ref)
+    
+    if order.status == 'cancelled':
+        messages.warning(request, 'Order is already cancelled')
+        return redirect('orders:staff_orders')
+    
+    old_status = order.get_status_display()
+    order.status = Order.Status.CANCELLED
+    order.save()
+    
+    # Log cancellation
+    CatalogLog.objects.create(
+        product_name=f'Order {order.order_ref}',
+        action='edited',
+        staff_user=request.user,
+        details=json.dumps({
+            'changes': [f'Status: {old_status} → Cancelled']
+        })
+    )
+    
+    messages.success(request, f'Order {order.order_ref} has been cancelled')
+    return redirect('orders:staff_orders')
+
+
+@login_required
+@staff_required
+def order_details(request, order_ref):
+    """Get order details as JSON for modal display"""
+    order = get_object_or_404(Order, order_ref=order_ref)
+    
+    items_data = []
+    for item in order.items.select_related('product').all():
+        items_data.append({
+            'name': item.product.name,
+            'quantity': item.quantity,
+            'unit_price': float(item.unit_price),
+            'line_total': float(item.line_total)
+        })
+    
+    data = {
+        'order_ref': order.order_ref,
+        'status': order.get_status_display(),
+        'status_value': order.status,
+        'payment_method': order.get_payment_method_display(),
+        'transaction_id': order.transaction_id or 'N/A',
+        'created_at': order.created_at.strftime('%B %d, %Y, %I:%M %p'),
+        'total_amount': float(order.total_amount),
+        'customer_name': f'{order.user.first_name} {order.user.last_name}',
+        'customer_email': order.user.email,
+        'items': items_data
+    }
+    
+    return JsonResponse(data)
 
 
 @login_required
