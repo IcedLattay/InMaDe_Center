@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Notifications</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" />
+  <style>body{font-family:ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial}</style>
+</head>
+<body class="bg-gray-100">
+  <div class="max-w-4xl mx-auto py-8">
+    <div class="flex items-center justify-between mb-4">
+      <h1 class="text-2xl font-semibold">Notifications</h1>
+      <div>
+        <a href="{% url 'dashboard:student_dashboard' %}" class="text-sm text-gray-600">Back to Dashboard</a>
+      </div>
+    </div>
+
+    <form method="post" action="{% url 'core:notifications_mark_read' %}">
+      {% csrf_token %}
+      <input type="hidden" name="all" value="true" />
+      <button type="submit" class="px-3 py-1 bg-blue-600 text-white rounded">Mark all as read</button>
+    </form>
+
+    <ul class="mt-6 space-y-3">
+      {% for n in notifications %}
+        <li class="p-4 border rounded {{ '' if n.is_read else 'bg-gray-50' }}">
+          <div class="flex justify-between">
+            <div>
+              <div class="font-medium">{{ n.title }}</div>
+              <div class="text-sm text-gray-600">{{ n.message }}</div>
+              {% if n.order_ref %}
+                <div class="text-xs text-gray-500">Order: {{ n.order_ref }}</div>
+              {% endif %}
+            </div>
+            <div class="text-xs text-gray-500">{{ n.created_at|date:"M d, Y H:i" }}</div>
+          </div>
+          {% if not n.is_read %}
+            <form method="post" action="{% url 'core:notifications_mark_read' %}" class="mt-2">
+              {% csrf_token %}
+              <input type="hidden" name="ids" value="{{ n.id }}" />
+              <button type="submit" class="text-sm text-blue-600">Mark as read</button>
+            </form>
+          {% endif %}
+        </li>
+      {% empty %}
+        <li class="text-gray-600">You have no notifications.</li>
+      {% endfor %}
+    </ul>
+  </div>
+</body>
+</html>

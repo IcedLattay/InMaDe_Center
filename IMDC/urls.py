@@ -12,6 +12,7 @@ urlpatterns = [
     path("orders/", include("orders.urls", namespace="orders")),  # Orders app routes
     path("dashboard/", include("dashboard.urls", namespace="dashboard")),  # Dashboard app routes
     path("products/", include("products.urls", namespace="products")),  # Products app routes
+    path("notifications/", include("core.urls", namespace="core")),  # Notifications (core) routes
 ]
 
 # Serve media files during development
