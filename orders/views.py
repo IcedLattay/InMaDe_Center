@@ -12,6 +12,7 @@ from cart.models import Cart, CartItem
 from django.db.models import F, Sum, DecimalField, ExpressionWrapper, Count
 from accounts.decorators import staff_required
 from catalog.models import CatalogLog
+from core.utils import create_notification, notify_staff_all
 
 
 @login_required
@@ -136,7 +137,19 @@ def checkout_view(request):
             messages.success(request, 'Order placed! Your payment is pending verification by staff.')
         else:
             messages.success(request, 'Order placed successfully!')
-        
+
+        # Notify staff about new order
+        try:
+            notify_staff_all(
+                type='order_placed',
+                title=f'New order {order.order_ref}',
+                message=f'New order {order.order_ref} placed by {request.user.username}',
+                order_ref=order.order_ref,
+            )
+        except Exception:
+            # Don't break checkout flow on notification errors
+            pass
+
         return redirect('orders:student_orders')
     
     return render(request, 'student/checkout.html', {
@@ -273,6 +286,17 @@ def update_order_status(request, order_ref):
     )
     
     messages.success(request, f'Order {order.order_ref} marked as {order.get_status_display()}')
+
+    # Notify customer about status change
+    try:
+        if new_status == 'processing':
+            create_notification(order.user, 'order_processing', f'Order {order.order_ref} processing', f'Your order {order.order_ref} is now being processed.', order_ref=order.order_ref)
+        elif new_status == 'processed':
+            create_notification(order.user, 'order_processed', f'Order {order.order_ref} processed', f'Your order {order.order_ref} has been processed and is ready for claim.', order_ref=order.order_ref)
+        elif new_status == 'cancelled':
+            create_notification(order.user, 'announcement', f'Order {order.order_ref} cancelled', f'Your order {order.order_ref} was cancelled by staff.', order_ref=order.order_ref)
+    except Exception:
+        pass
     return redirect('orders:staff_orders')
 
 
@@ -458,6 +482,10 @@ def accept_claim(request, order_ref):
         )
     
     messages.success(request, f"Order {order.order_ref} has been successfully claimed and stock has been deducted.")
+    try:
+        create_notification(order.user, 'order_claimed', f'Order {order.order_ref} claimed', f'Your order {order.order_ref} has been claimed by staff.', order_ref=order.order_ref)
+    except Exception:
+        pass
     return redirect('orders:staff_claim')
 
 
@@ -466,6 +494,10 @@ def accept_claim(request, order_ref):
 def reject_claim(request, order_ref):
     order = get_object_or_404(Order, order_ref=order_ref)
     messages.warning(request, f"Order {order.order_ref} claim has been rejected.")
+    try:
+        create_notification(order.user, 'announcement', f'Order {order.order_ref} claim rejected', f'Your claim for order {order.order_ref} was rejected by staff.', order_ref=order.order_ref)
+    except Exception:
+        pass
     return redirect('orders:staff_claim')
 
 
@@ -496,6 +528,10 @@ def verify_payment(request, order_ref):
         )
         
         messages.success(request, f'Payment for order {order.order_ref} has been verified and approved')
+        try:
+            create_notification(order.user, 'payment_verified', f'Payment verified for {order.order_ref}', f'Your payment for order {order.order_ref} was verified by staff.', order_ref=order.order_ref)
+        except Exception:
+            pass
     
     elif action == 'reject':
         order.payment_verified = False
@@ -513,6 +549,10 @@ def verify_payment(request, order_ref):
         )
         
         messages.warning(request, f'Payment for order {order.order_ref} has been rejected')
+        try:
+            create_notification(order.user, 'payment_rejected', f'Payment rejected for {order.order_ref}', f'Your payment for order {order.order_ref} was rejected by staff.', order_ref=order.order_ref)
+        except Exception:
+            pass
     
     return redirect('orders:staff_orders')
 
