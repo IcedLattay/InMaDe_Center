@@ -123,19 +123,34 @@ WSGI_APPLICATION = 'IMDC.wsgi.application'
 # Database
 # https://docs.djangoproject.com/en/5.2/ref/settings/#databases
 
-try:
-    import dj_database_url
+DATABASE_TYPE = os.getenv("DATABASE_TYPE", "sqlite")
+
+if DATABASE_TYPE == "mysql":
+    DATABASES = {
+        "default": {
+            "ENGINE": "django.db.backends.mysql",
+            "NAME": os.getenv("DB_NAME"),
+            "USER": os.getenv("DB_USER"),
+            "PASSWORD": os.getenv("DB_PASSWORD"),
+            "HOST": os.getenv("DB_HOST", "localhost"),
+            "PORT": os.getenv("DB_PORT", "3306"),
+        }
+    }
+
+elif DATABASE_TYPE == "supabase":
     DATABASES = {
         "default": dj_database_url.config(
-            default="sqlite:///db.sqlite3",
-            conn_max_age=600
+            default=os.getenv("SUPABASE_DATABASE_URL"),
+            conn_max_age=600,
+            ssl_require=True,
         )
     }
-except ImportError:
+
+else:
     DATABASES = {
         "default": {
             "ENGINE": "django.db.backends.sqlite3",
-            "NAME": "db.sqlite3",
+            "NAME": BASE_DIR / "db.sqlite3",
         }
     }
 
